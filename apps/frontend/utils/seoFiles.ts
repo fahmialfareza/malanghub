@@ -88,6 +88,26 @@ export async function buildSitemap(): Promise<string> {
   return buildUrlset(entries);
 }
 
+// -------------------------------------------------------------- redirects
+
+// A few slugs end with "." and crawlers, link shorteners and chat apps often
+// drop trailing punctuation, which 404s. Lines for Cloudflare Pages
+// `_redirects`, appended after the rules copied from public/_redirects.
+export async function buildRedirects(): Promise<string> {
+  const news = await fetchAllNews<{ slug?: string }>("select=slug");
+  const lines = news
+    .map((item) => item.slug ?? "")
+    .filter((slug) => /\.+$/.test(slug) && !/\s/.test(slug))
+    .map((slug) => {
+      const from = slug.replace(/\.+$/, "");
+      return `/news/${from}  /news/${slug}  301`;
+    });
+
+  return lines.length
+    ? `\n# Article slugs ending in "." also answer without it (generated).\n${lines.join("\n")}\n`
+    : "";
+}
+
 // ----------------------------------------------------------- news sitemap
 
 // Google News reads articles from the last 2 days. On quiet days the latest
