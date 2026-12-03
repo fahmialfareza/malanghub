@@ -97,15 +97,18 @@ func Set(ctx context.Context, k string, value interface{}, ttl time.Duration) er
 }
 
 // Incr increments the counter at key and sets ttl when the key is new.
-// Returns 0 and no error when Redis is not connected so callers fail open.
+// When Redis is not connected or the call fails, it counts in process memory
+// instead, so rate limits and quotas keep working (the backend runs as one
+// replica) rather than failing open.
 func Incr(ctx context.Context, k string, ttl time.Duration) (int64, error) {
 	defer newrelicpkg.EndSegment(ctx, "cache.Incr")()
 	if client == nil {
-		return 0, nil
+		return localIncr(k, ttl), nil
 	}
 	n, err := client.Incr(ctx, key(k)).Result()
 	if err != nil {
-		return 0, err
+		log.Printf("cache: Redis INCR failed, counting locally: %v", err)
+		return localIncr(k, ttl), nil
 	}
 	if n == 1 && ttl > 0 {
 		_ = client.Expire(ctx, key(k), ttl).Err()

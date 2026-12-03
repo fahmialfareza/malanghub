@@ -12,7 +12,7 @@ import (
 )
 
 // RateLimitByIP allows at most limit requests per client IP within each fixed
-// window. It fails open when Redis is unavailable.
+// window. Without Redis it counts in process memory (see cache.Incr).
 func RateLimitByIP(prefix string, limit int, window time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer newrelicpkg.EndSegment(c, "middleware.RateLimitByIP")()
