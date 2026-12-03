@@ -1,8 +1,12 @@
 package controllers
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -84,16 +88,34 @@ func CreateComment(c *gin.Context) {
 		return
 	}
 
-	nc := models.NewsComment{
-		NewsID:  newsID,
-		UserID:  uid,
-		Comment: body.Comment,
+	text, err := cleanComment(body.Comment)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
 	}
 
 	gdb := db.DB()
 	if gdb == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "db not initialized"})
 		return
+	}
+
+	// comments only attach to news that exists and is published
+	var published int64
+	if err := gdb.WithContext(c).Model(&models.News{}).Scopes(db.Published).
+		Where("id = ?", newsID).Count(&published).Error; err != nil {
+		internalError(c, "error", err)
+		return
+	}
+	if published == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"message": "news not found"})
+		return
+	}
+
+	nc := models.NewsComment{
+		NewsID:  newsID,
+		UserID:  uid,
+		Comment: text,
 	}
 
 	if err := gdb.WithContext(c).Create(&nc).Error; err != nil {
@@ -130,6 +152,12 @@ func CreateCommentByComment(c *gin.Context) {
 		return
 	}
 
+	text, err := cleanComment(body.Comment)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+
 	gdb := db.DB()
 	if gdb == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "db not initialized"})
@@ -143,7 +171,7 @@ func CreateCommentByComment(c *gin.Context) {
 		return
 	}
 
-	reply := models.NewsCommentReply{CommentID: commentID, UserID: uid, Comment: body.Comment}
+	reply := models.NewsCommentReply{CommentID: commentID, UserID: uid, Comment: text}
 	if err := gdb.WithContext(c).Create(&reply).Error; err != nil {
 		internalError(c, "message", err)
 		return
@@ -156,4 +184,19 @@ func CreateCommentByComment(c *gin.Context) {
 
 	_ = cache.Delete(c, "news:comments:"+updated.NewsID)
 	c.JSON(http.StatusCreated, gin.H{"data": updated})
+}
+
+// maxCommentRunes bounds a single comment or reply.
+const maxCommentRunes = 2000
+
+// cleanComment trims a comment and rejects empty or overlong text.
+func cleanComment(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", errors.New("comment is required")
+	}
+	if utf8.RuneCountInString(s) > maxCommentRunes {
+		return "", fmt.Errorf("comment must be at most %d characters", maxCommentRunes)
+	}
+	return s, nil
 }

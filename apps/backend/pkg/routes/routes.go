@@ -109,10 +109,11 @@ func Register(r *gin.Engine) {
 
 		// comments
 		comments := api.Group("/newsComments")
+		commentLimit := middleware.RateLimitByUser("comment", 30, time.Hour)
 		{
 			comments.GET("/:id", controllers.GetCommentsByNews)
-			comments.POST("/:id", authpkg.JWTMiddleware(), controllers.CreateComment)
-			comments.POST("/commentReply/:id", authpkg.JWTMiddleware(), controllers.CreateCommentByComment)
+			comments.POST("/:id", authpkg.JWTMiddleware(), commentLimit, controllers.CreateComment)
+			comments.POST("/commentReply/:id", authpkg.JWTMiddleware(), commentLimit, controllers.CreateCommentByComment)
 		}
 	}
 }
