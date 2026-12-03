@@ -112,6 +112,10 @@ func main() {
 	// Compress responses for clients that accept it (Cloudflare and Worker
 	// fetch do); JSON shrinks ~3x, which cuts Railway egress.
 	r.Use(gzip.Gzip(gzip.DefaultCompression))
+	// 4 MB for JSON/form bodies (admin edits send article HTML as JSON),
+	// 12 MB for multipart (article HTML plus a 1 MB main image); anything
+	// larger is rejected before binding.
+	r.Use(middleware.BodyLimit(4<<20, 12<<20))
 
 	routes.Register(r)
 	r.NoRoute(func(c *gin.Context) {
@@ -123,7 +127,16 @@ func main() {
 		port = "8080"
 	}
 
-	srv := &http.Server{Addr: ":" + port, Handler: r}
+	// Deadlines so slow or idle clients cannot hold connections open.
+	// WriteTimeout covers the slowest handler: Ask AI with a provider fallback.
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 	go func() {
 		log.Printf("listening on :%s", port)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
