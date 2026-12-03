@@ -9,11 +9,12 @@ import (
 )
 
 type News struct {
-	ID         string    `gorm:"primaryKey;type:varchar(24)" json:"_id"`
-	UserID     string    `gorm:"type:varchar(24);not null" json:"-"`
-	User       *User     `json:"user"`
-	Slug       string    `gorm:"uniqueIndex" json:"slug"`
-	Title      string    `gorm:"uniqueIndex" json:"title"`
+	ID     string `gorm:"primaryKey;type:varchar(24)" json:"_id"`
+	UserID string `gorm:"type:varchar(24);not null" json:"-"`
+	User   *User  `json:"user"`
+	Slug   string `gorm:"uniqueIndex" json:"slug"`
+	// Unique among live news only: idx_news_title_live in pkg/db/migrate.go.
+	Title      string    `json:"title"`
 	CategoryID *string   `gorm:"type:varchar(24)" json:"-"`
 	Category   *Category `json:"category"`
 	TimeRead   int       `json:"time_read"`

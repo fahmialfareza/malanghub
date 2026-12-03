@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -106,6 +109,38 @@ func setNewsTags(tx *gorm.DB, newsID string, tagIDs []string) error {
 		SELECT ?, id FROM news_tags WHERE id IN ? ON CONFLICT DO NOTHING`, newsID, tagIDs).Error
 }
 
+var errEmptySlug = errors.New("title must contain letters or digits")
+
+// msgTitleTaken is returned when a title is already used by live news.
+const msgTitleTaken = "Judul sudah digunakan. Gunakan judul lain."
+
+// newsSlug returns the slug for title. If another news row (excluding
+// excludeID) already uses it, a short random suffix is added, so an existing
+// or squatted slug never blocks publishing under that title.
+func newsSlug(c *gin.Context, title, excludeID string) (string, error) {
+	base := slug.Make(title)
+	if base == "" {
+		return "", errEmptySlug
+	}
+	candidate := base
+	for range 5 {
+		var n int64
+		if err := db.DB().WithContext(c).Model(&models.News{}).
+			Where("slug = ? AND id <> ?", candidate, excludeID).Count(&n).Error; err != nil {
+			return "", err
+		}
+		if n == 0 {
+			return candidate, nil
+		}
+		b := make([]byte, 3)
+		if _, err := rand.Read(b); err != nil {
+			return "", err
+		}
+		candidate = base + "-" + hex.EncodeToString(b)
+	}
+	return "", errors.New("could not find a free slug")
+}
+
 // createNews inserts a news row and its tag links in one transaction.
 func createNews(c *gin.Context, n *models.News, tagIDs []string) error {
 	return db.DB().WithContext(c).Transaction(func(tx *gorm.DB) error {
@@ -156,7 +191,16 @@ func CreateNews(c *gin.Context) {
 	// build models.News
 	var payload models.News
 	payload.Title = title
-	payload.Slug = slug.Make(title)
+	newSlug, err := newsSlug(c, title, "")
+	if errors.Is(err, errEmptySlug) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	if err != nil {
+		internalError(c, "message", err)
+		return
+	}
+	payload.Slug = newSlug
 	payload.MainImage = mainImage
 	payload.Content = content
 	payload.TimeRead = models.CalculateTimeRead(content)
@@ -189,6 +233,10 @@ func CreateNews(c *gin.Context) {
 	}
 
 	if err := createNews(c, &payload, tagIDs); err != nil {
+		if db.IsDuplicateKey(err) {
+			c.JSON(http.StatusConflict, gin.H{"message": msgTitleTaken})
+			return
+		}
 		internalError(c, "message", err)
 		return
 	}

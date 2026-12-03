@@ -4,12 +4,12 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gosimple/slug"
 	"gorm.io/gorm"
 
 	"github.com/fahmialfareza/malanghub/backend/models"
@@ -194,7 +194,16 @@ func CreateDraft(c *gin.Context) {
 	// Build News model
 	var payload models.News
 	payload.Title = title
-	payload.Slug = slug.Make(title)
+	newSlug, err := newsSlug(c, title, "")
+	if errors.Is(err, errEmptySlug) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	if err != nil {
+		internalError(c, "message", err)
+		return
+	}
+	payload.Slug = newSlug
 	payload.MainImage = mainImage
 	payload.Content = content
 	payload.TimeRead = models.CalculateTimeRead(content)
@@ -219,6 +228,10 @@ func CreateDraft(c *gin.Context) {
 	}
 
 	if err := createNews(c, &payload, tagIDs); err != nil {
+		if db.IsDuplicateKey(err) {
+			c.JSON(http.StatusConflict, gin.H{"message": msgTitleTaken})
+			return
+		}
 		internalError(c, "message", err)
 		return
 	}
@@ -254,8 +267,17 @@ func UpdateDraft(c *gin.Context) {
 
 	// Read simple form fields
 	if title := strings.TrimSpace(c.PostForm("title")); title != "" {
+		newSlug, err := newsSlug(c, title, id)
+		if errors.Is(err, errEmptySlug) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil {
+			internalError(c, "error", err)
+			return
+		}
 		body["title"] = title
-		body["slug"] = slug.Make(title)
+		body["slug"] = newSlug
 	}
 	if content := strings.TrimSpace(c.PostForm("content")); content != "" {
 		normalizedContent := strings.ReplaceAll(content, "&lt;", "<")
@@ -362,6 +384,10 @@ func UpdateDraft(c *gin.Context) {
 	})
 	if db.IsNotFound(err) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "draft not found or not owned"})
+		return
+	}
+	if db.IsDuplicateKey(err) {
+		c.JSON(http.StatusConflict, gin.H{"error": msgTitleTaken})
 		return
 	}
 	if err != nil {

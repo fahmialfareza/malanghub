@@ -58,6 +58,20 @@ func Migrate(ctx context.Context) error {
 		}
 	}
 
+	// Titles are unique among live news only, so a soft-deleted draft no
+	// longer reserves its title forever. Non-fatal: if either step fails the
+	// previous global unique index simply stays in place.
+	titleIndex := []string{
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_news_title_live ON news (title) WHERE deleted IS NOT TRUE`,
+		`DROP INDEX IF EXISTS idx_news_title`,
+	}
+	for _, s := range titleIndex {
+		if err := tx.Exec(s).Error; err != nil {
+			logger.Error("db: live-only title index migration skipped:", err)
+			break
+		}
+	}
+
 	// Trigram indexes speed up the ILIKE search in AdvancedResults. They are
 	// optional: without pg_trgm the search still works, just slower.
 	trgm := []string{
