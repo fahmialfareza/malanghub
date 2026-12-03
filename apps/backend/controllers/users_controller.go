@@ -31,6 +31,10 @@ func CreateUser(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	if isReservedEmail(p.Email) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "email address is not allowed"})
+		return
+	}
 
 	gdb := db.DB()
 	if gdb == nil {
@@ -215,10 +219,16 @@ func DeleteAccount(c *gin.Context) {
 		return
 	}
 
+	tombstone, err := tombstoneEmail(id)
+	if err != nil {
+		internalError(c, "message", err)
+		return
+	}
+
 	update := map[string]interface{}{
 		"deleted":    true,
 		"name":       "User Dihapus",
-		"email":      "deleted_" + id + "@malanghub.com",
+		"email":      tombstone,
 		"password":   "",
 		"photo":      "",
 		"motto":      "",
@@ -234,7 +244,11 @@ func DeleteAccount(c *gin.Context) {
 	}
 
 	res := gdb.WithContext(c).Model(&models.User{}).Where("id = ?", id).Updates(update)
-	if res.Error != nil || res.RowsAffected == 0 {
+	if res.Error != nil {
+		internalError(c, "message", res.Error)
+		return
+	}
+	if res.RowsAffected == 0 {
 		c.JSON(http.StatusNotFound, gin.H{"message": "user not found"})
 		return
 	}
@@ -242,6 +256,27 @@ func DeleteAccount(c *gin.Context) {
 	rebuildIfAuthor(c, id, "account deleted: "+id)
 
 	c.JSON(http.StatusOK, gin.H{"message": "account deleted"})
+}
+
+// tombstoneDomain holds the placeholder emails of deleted accounts. .invalid
+// is a reserved TLD (RFC 2606), so these addresses can never receive mail,
+// and signup refuses the domain.
+const tombstoneDomain = "deleted.invalid"
+
+// tombstoneEmail returns an unguessable placeholder email for a deleted
+// account. It must be unpredictable: the email column is unique, so a
+// predictable value could be pre-registered to make the deletion fail.
+func tombstoneEmail(userID string) (string, error) {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return "deleted_" + userID + "_" + hex.EncodeToString(b) + "@" + tombstoneDomain, nil
+}
+
+// isReservedEmail reports whether an address belongs to the tombstone domain.
+func isReservedEmail(email string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), "@"+tombstoneDomain)
 }
 
 // rebuildIfAuthor rebuilds the website when the user has published news:

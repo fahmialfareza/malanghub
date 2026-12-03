@@ -53,6 +53,10 @@ func Signup(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	if isReservedEmail(p.Email) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "email address is not allowed"})
+		return
+	}
 
 	gdb := db.DB()
 	if gdb == nil {
