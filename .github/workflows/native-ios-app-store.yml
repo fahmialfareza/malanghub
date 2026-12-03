@@ -38,15 +38,15 @@ jobs:
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10.20.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24.11.0
           cache: pnpm
@@ -330,7 +330,7 @@ jobs:
           echo "IOS_SDK_NAME=$ipa_sdk_name" >> "$GITHUB_ENV"
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: malanghub-ios-ipa
           path: apps/native/src-tauri/gen/apple/**/*.ipa
