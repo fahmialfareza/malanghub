@@ -1,14 +1,17 @@
 package middleware
 
 import (
+	"context"
 	"crypto/md5"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -21,29 +24,40 @@ import (
 	newrelicpkg "github.com/fahmialfareza/malanghub/backend/pkg/newrelic"
 )
 
-// cacheKeyParams are the query params AdvancedResults reads. Anything else
-// (e.g. the created_at[gte] timestamp older clients send) does not change the
-// result, so it is left out of the cache key instead of making it unique.
-var cacheKeyParams = map[string]bool{
-	"page": true, "limit": true, "sort": true, "select": true, "excerpt": true,
-	"category": true, "user": true, "status": true, "tags": true, "q": true, "search": true,
-}
+// Bounds on public listing input. A search term is matched with ILIKE
+// against every article's content, so its length is capped; filter lists
+// become SQL IN lists and are capped too.
+const (
+	maxSearchRunes   = 100
+	maxFilterValues  = 20
+	maxSelectFields  = 20
+	listQueryTimeout = 10 * time.Second
+)
 
-// advancedResultsCacheKey produces a stable Redis key from the table, query params,
-// and (for user-scoped routes like /myNews) the caller's user ID.
+// advancedResultsCacheKey produces a stable Redis key from the table, the
+// normalized query (only values that change the result, in canonical form)
+// and, for user-scoped routes like /myNews, the caller's user ID. Normalizing
+// keeps junk or out-of-range values (unknown sort tokens, limit=999, unused
+// params) from minting new cache entries for the same response.
 func advancedResultsCacheKey(table string, c *gin.Context) string {
-	params := c.Request.URL.Query()
-	keys := make([]string, 0, len(params))
-	for k := range params {
-		if cacheKeyParams[k] {
-			keys = append(keys, k)
+	page, limit, _ := Pagination(c)
+	parts := []string{fmt.Sprintf("page=%d", page), fmt.Sprintf("limit=%d", limit)}
+	if sorts := normalizedSort(c.Query("sort")); len(sorts) > 0 {
+		parts = append(parts, "sort="+strings.Join(sorts, ","))
+	}
+	if sel := normalizedList(c.Query("select"), maxSelectFields); len(sel) > 0 {
+		parts = append(parts, "select="+strings.Join(sel, ","))
+	}
+	if c.Query("excerpt") == "1" {
+		parts = append(parts, "excerpt=1")
+	}
+	for _, k := range []string{"category", "user", "status", "tags"} {
+		if vals := normalizedList(c.Query(k), maxFilterValues); len(vals) > 0 {
+			parts = append(parts, k+"="+strings.Join(vals, ","))
 		}
 	}
-	sort.Strings(keys)
-
-	var parts []string
-	for _, k := range keys {
-		parts = append(parts, k+"="+strings.Join(params[k], ","))
+	if q := searchTerm(c); q != "" {
+		parts = append(parts, "q="+url.QueryEscape(q))
 	}
 
 	// For user-scoped routes, include the user ID so different users never share the same cache entry.
@@ -57,6 +71,59 @@ func advancedResultsCacheKey(table string, c *gin.Context) string {
 
 	h := md5.Sum([]byte(strings.Join(parts, "&")))
 	return table + ":list:adv:" + fmt.Sprintf("%x", h)
+}
+
+// normalizedSort keeps only allowlisted sort tokens, in request order.
+func normalizedSort(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		p = strings.TrimSpace(p)
+		if _, ok := sortColumns[strings.TrimPrefix(p, "-")]; ok {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// normalizedList splits a comma list, drops blanks, dedupes and sorts it, and
+// keeps at most max values.
+func normalizedList(s string, max int) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, v := range strings.Split(s, ",") {
+		v = strings.TrimSpace(v)
+		if v != "" && !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	sort.Strings(out)
+	if len(out) > max {
+		out = out[:max]
+	}
+	return out
+}
+
+// searchTerm returns the trimmed ?q= (or ?search=) value.
+func searchTerm(c *gin.Context) string {
+	q := c.Query("q")
+	if q == "" {
+		q = c.Query("search")
+	}
+	return strings.TrimSpace(q)
+}
+
+// validateListQuery rejects listing input beyond the bounds above.
+func validateListQuery(c *gin.Context) string {
+	if utf8.RuneCountInString(searchTerm(c)) > maxSearchRunes {
+		return fmt.Sprintf("search term must be at most %d characters", maxSearchRunes)
+	}
+	for _, k := range []string{"category", "user", "status", "tags"} {
+		if v := c.Query(k); v != "" && len(splitValues(v)) > maxFilterValues {
+			return fmt.Sprintf("%s accepts at most %d values", k, maxFilterValues)
+		}
+	}
+	return ""
 }
 
 // sortColumns maps the public sort keys to news columns. Anything else is
@@ -98,6 +165,11 @@ func AdvancedResults(table string) gin.HandlerFunc {
 			return
 		}
 
+		if msg := validateListQuery(c); msg != "" {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": msg})
+			return
+		}
+
 		page, limit, offset := Pagination(c)
 
 		// Return cached result when available (key covers table + query params + user ID).
@@ -111,8 +183,13 @@ func AdvancedResults(table string) gin.HandlerFunc {
 			}
 		}
 
+		// Bound the listing queries (COUNT + page) so a slow scan cannot hold
+		// a pooled connection indefinitely.
+		ctx, cancel := context.WithTimeout(c, listQueryTimeout)
+		defer cancel()
+
 		// base filter: approved and not soft-deleted
-		query := gdb.WithContext(c).Model(&models.News{}).Scopes(db.Published)
+		query := gdb.WithContext(ctx).Model(&models.News{}).Scopes(db.Published)
 
 		// Track if this is myNews to prevent query param override
 		isMyNews := strings.Contains(c.Request.RequestURI, "/myNews") || strings.Contains(c.Request.URL.Path, "/myNews")
@@ -141,10 +218,7 @@ func AdvancedResults(table string) gin.HandlerFunc {
 		}
 
 		// search param -> alias support: use `q` or `search` for case-insensitive match on title and content
-		searchQuery := c.Query("q")
-		if searchQuery == "" {
-			searchQuery = c.Query("search")
-		}
+		searchQuery := searchTerm(c)
 		if searchQuery != "" {
 			pattern := "%" + escapeLike(searchQuery) + "%"
 			query = query.Where("(title ILIKE ? OR content ILIKE ?)", pattern, pattern)
@@ -193,8 +267,8 @@ func AdvancedResults(table string) gin.HandlerFunc {
 		}
 
 		var data interface{} = results
-		if sel := c.Query("select"); sel != "" {
-			data = selectFields(results, strings.Split(sel, ","))
+		if sel := normalizedList(c.Query("select"), maxSelectFields); len(sel) > 0 {
+			data = selectFields(results, sel)
 		}
 
 		meta := gin.H{"page": page, "limit": limit, "total": total}
