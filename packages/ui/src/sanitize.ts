@@ -14,6 +14,8 @@ const {
  * in Cloudflare workerd SSR, the browser, and the Tauri webview.
  */
 
+const USER_ID_PREFIX = "user-content-";
+
 const blockAttrs = ["style", "dir", "title"];
 const cellAttrs = [...blockAttrs, "colspan", "rowspan", "width", "height", "scope"];
 
@@ -70,9 +72,16 @@ const filter = new FilterXSS({
   safeAttrValue(tag, name, value, cssFilter) {
     // Decodes entities and filters style via the default implementation.
     const cleaned = defaultSafeAttrValue(tag, name, value, cssFilter);
+    // Namespace user ids so stored HTML can never shadow a page or framework
+    // element (e.g. Next's #__NEXT_DATA__ bootstrap script) via DOM
+    // clobbering; in-page links below are rewritten to match.
+    if (name === "id") return cleaned ? `${USER_ID_PREFIX}${cleaned}` : "";
     if (name !== "href" && name !== "src" && name !== "poster") return cleaned;
 
     const url = friendlyAttrValue(value).trim();
+    if (tag === "a" && name === "href" && url.startsWith("#") && url.length > 1) {
+      return `#${USER_ID_PREFIX}${cleaned.slice(1)}`;
+    }
     if (tag === "iframe") return isAllowedEmbed(url) ? cleaned : "";
     // Pasted images may be inlined as raster data URLs.
     if (tag === "img" && /^data:image\/(png|jpe?g|gif|webp);/i.test(url)) {
