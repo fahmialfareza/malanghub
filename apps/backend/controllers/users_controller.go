@@ -147,13 +147,8 @@ func UpdateProfile(c *gin.Context) {
 	}
 
 	if fileHeader, err := c.FormFile("photo"); err == nil && fileHeader != nil {
-		contentType := fileHeader.Header.Get("Content-Type")
-		if contentType == "" || !strings.HasPrefix(contentType, "image") {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "photo must be an image"})
-			return
-		}
-		if fileHeader.Size > 1000000 {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "photo must be less than 1 MB"})
+		if err := middleware.ValidateImage(fileHeader); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "photo: " + err.Error()})
 			return
 		}
 

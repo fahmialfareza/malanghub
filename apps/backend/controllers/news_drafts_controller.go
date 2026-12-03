@@ -140,6 +140,10 @@ func CreateDraft(c *gin.Context) {
 		return
 	}
 	defer file.Close()
+	if err := middleware.ValidateImage(fileHeader); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "mainImage: " + err.Error()})
+		return
+	}
 
 	cld, err := cloudinarypkg.InitWithContext(c)
 	if err != nil {
@@ -286,10 +290,33 @@ func UpdateDraft(c *gin.Context) {
 		hasTags = true
 	}
 
+	gdb := db.DB()
+	if gdb == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "db not initialized"})
+		return
+	}
+
 	// Optional mainImage upload
 	file, fileHeader, err := c.Request.FormFile("mainImage")
 	if err == nil && fileHeader != nil {
 		defer file.Close()
+		if err := middleware.ValidateImage(fileHeader); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "mainImage: " + err.Error()})
+			return
+		}
+		// Check ownership before uploading so a request for someone else's
+		// draft cannot leave an orphaned asset in Cloudinary.
+		var owned int64
+		if err := gdb.WithContext(c).Model(&models.News{}).
+			Where("id = ? AND approved = ? AND user_id = ?", id, false, uid).
+			Count(&owned).Error; err != nil {
+			internalError(c, "error", err)
+			return
+		}
+		if owned == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "draft not found or not owned"})
+			return
+		}
 		cld, err := cloudinarypkg.InitWithContext(c)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "cloudinary init failed"})
@@ -315,12 +342,6 @@ func UpdateDraft(c *gin.Context) {
 
 	// update timestamp
 	body["updated_at"] = time.Now().UTC()
-
-	gdb := db.DB()
-	if gdb == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "db not initialized"})
-		return
-	}
 
 	// only allow update if not approved and owned by the user
 	var updated models.News
@@ -374,8 +395,10 @@ func DeleteDraft(c *gin.Context) {
 		return
 	}
 
-	// If user is admin, allow deleting any draft; otherwise restrict to owner
-	query := gdb.WithContext(c).Model(&models.News{}).Where("id = ?", id)
+	// Only unapproved drafts can be deleted here; published news goes through
+	// the admin-only DELETE /api/news/:id, which also purges caches and
+	// rebuilds the site. Admins may delete any draft, others only their own.
+	query := gdb.WithContext(c).Model(&models.News{}).Where("id = ? AND approved = ?", id, false)
 	if !auth.IsAdmin(c, uid) {
 		query = query.Where("user_id = ?", uid)
 	}

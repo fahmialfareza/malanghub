@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	cloudinarypkg "github.com/fahmialfareza/malanghub/backend/pkg/cloudinary"
+	"github.com/fahmialfareza/malanghub/backend/pkg/middleware"
 	newrelicpkg "github.com/fahmialfareza/malanghub/backend/pkg/newrelic"
 )
 
@@ -18,15 +19,8 @@ func ImageUpload(c *gin.Context) {
 	// If a multipart file is provided under the "file" field, attempt Cloudinary upload
 	fh, err := c.FormFile("file")
 	if err == nil && fh != nil {
-		// Basic validation to match Node validator behavior
-		contentType := fh.Header.Get("Content-Type")
-		if contentType == "" || len(contentType) < 5 || contentType[:5] != "image" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "file must be an image"})
-			return
-		}
-		// size check (max 1MB)
-		if fh.Size > 1000000 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "image must be less than 1 MB"})
+		if err := middleware.ValidateImage(fh); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 
