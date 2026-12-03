@@ -7,6 +7,9 @@
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
 const LOCALHOST_PORT: u16 = 47815;
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
+mod loopback;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -16,30 +19,31 @@ pub fn run() {
         .plugin(tauri_plugin_oauth::init())
         .plugin(tauri_plugin_google_auth::init());
 
-    // Only switch origins for bundled builds, and only if the port is free.
-    // If another process already holds it, the webview would load that
-    // process's page with IPC access, so fall back to `tauri://` instead.
+    // Only switch origins for bundled builds, and only if the app can hold the
+    // port on both loopback addresses. If another process holds either, the
+    // webview could load that process's page with IPC access, so fall back to
+    // `tauri://` instead. See `loopback.rs`.
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
-    let use_localhost =
-        !cfg!(dev) && std::net::TcpListener::bind(("127.0.0.1", LOCALHOST_PORT)).is_ok();
+    let mut listeners = if cfg!(dev) {
+        None
+    } else {
+        loopback::reserve(LOCALHOST_PORT)
+    };
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
+    let use_localhost = listeners.is_some();
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "ios")))]
     let use_localhost = false;
-
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
-    let builder = if use_localhost {
-        builder.plugin(
-            tauri_plugin_localhost::Builder::new(LOCALHOST_PORT)
-                .host("127.0.0.1")
-                .build(),
-        )
-    } else {
-        builder
-    };
 
     builder
         // `tauri.conf.json` sets the main window to `create: false` so it is
         // built here, where the URL can point at the localhost server.
-        .setup(move |app| create_main_window(app, use_localhost))
+        .setup(move |app| {
+            #[cfg(any(target_os = "macos", target_os = "linux", target_os = "ios"))]
+            if let Some(listeners) = listeners.take() {
+                loopback::serve(app.handle(), listeners);
+            }
+            create_main_window(app, use_localhost)
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

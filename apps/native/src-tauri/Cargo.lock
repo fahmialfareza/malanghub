@@ -1828,10 +1828,10 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-deep-link",
  "tauri-plugin-google-auth",
- "tauri-plugin-localhost",
  "tauri-plugin-oauth",
  "tauri-plugin-os",
  "tauri-plugin-shell",
+ "tiny_http",
 ]
 
 [[package]]
@@ -3401,21 +3401,6 @@ dependencies = [
  "tauri-plugin",
  "tauri-plugin-shell",
  "thiserror 2.0.18",
-]
-
-[[package]]
-name = "tauri-plugin-localhost"
-version = "2.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c8d72c024121b1a3d9268293d49a56baf01a8c785561c85d17872588b839e55"
-dependencies = [
- "http",
- "log",
- "serde",
- "serde_json",
- "tauri",
- "thiserror 2.0.18",
- "tiny_http",
 ]
 
 [[package]]

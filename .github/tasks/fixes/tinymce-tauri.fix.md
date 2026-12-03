@@ -22,7 +22,7 @@ The dashboard rich-text editor never worked in packaged Tauri builds on macOS. M
 
 - [x] Reproduce on a packaged macOS debug build using Web Inspector.
 - [x] Normalise `tauri://localhost#/…` to `tauri://localhost/#/…` before rendering (`apps/native/src/main.tsx`).
-- [x] Serve bundled assets from `http://localhost:47815` on macOS, Linux and iOS via `tauri-plugin-localhost` (`src-tauri/src/lib.rs`). This only applies to bundled builds, binds `127.0.0.1` only, and falls back to `tauri://` if the port is taken.
+- [x] Serve bundled assets from `http://localhost:47815` on macOS, Linux and iOS (`src-tauri/src/loopback.rs`, which replaced `tauri-plugin-localhost` on 2026-12-03). This only applies to bundled builds. The app binds the port on both `127.0.0.1` and `::1` itself and keeps those sockets for its lifetime, falling back to `tauri://` if either is taken.
 - [x] Create the main window in `setup` on every platform (`tauri.conf.json` sets `create: false`). The mobile platform configs are gitignored and regenerated, so they cannot hold this setting.
 - [x] Allow IPC from `http://localhost:47815` (`capabilities/default.json` `remote.urls`).
 - [x] Widen the CSP to `https://*.tiny.cloud`.
