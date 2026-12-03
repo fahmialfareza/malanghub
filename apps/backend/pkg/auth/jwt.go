@@ -42,9 +42,11 @@ func GenerateTokenWithContext(ctx context.Context, userID string) (string, error
 		return "", errNoSecret
 	}
 
+	now := time.Now()
 	claims := jwt.MapClaims{
 		"user": map[string]string{"id": userID},
-		"exp":  time.Now().Add(30 * 24 * time.Hour).Unix(),
+		"iat":  now.Unix(),
+		"exp":  now.Add(30 * 24 * time.Hour).Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

@@ -1,9 +1,11 @@
 package auth
 
 import (
+	"net/http"
+	"time"
+
 	"github.com/fahmialfareza/malanghub/backend/models"
 	"github.com/fahmialfareza/malanghub/backend/pkg/db"
-	"net/http"
 
 	newrelicpkg "github.com/fahmialfareza/malanghub/backend/pkg/newrelic"
 	"github.com/gin-gonic/gin"
@@ -65,13 +67,38 @@ func JWTMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"message": "db not initialized"})
 			return
 		}
-		var count int64
-		if err := gdb.WithContext(c).Model(&models.User{}).Scopes(db.NotDeleted).Where("id = ?", idStr).Count(&count).Error; err != nil || count == 0 {
+		var u models.User
+		if err := gdb.WithContext(c).Scopes(db.NotDeleted).Select("id", "tokens_valid_after").Take(&u, "id = ?", idStr).Error; err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "user not found"})
+			return
+		}
+		if revokedBefore(claims, u.TokensValidAfter) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "session expired, please sign in again"})
 			return
 		}
 
 		c.Set("userID", idStr)
 		c.Next()
 	}
+}
+
+// revokedBefore reports whether the token was issued before validAfter.
+// Tokens without iat (issued before the claim existed) count as revoked only
+// once validAfter is set for the account.
+func revokedBefore(claims jwt.MapClaims, validAfter *time.Time) bool {
+	if validAfter == nil {
+		return false
+	}
+	iat, err := claims.GetIssuedAt()
+	if err != nil || iat == nil {
+		return true
+	}
+	return iat.Unix() < validAfter.Unix()
+}
+
+// RevokeSessionsUpdate returns the column updates that invalidate every token
+// issued for a user before now; tokens issued from this second on stay valid.
+func RevokeSessionsUpdate() map[string]interface{} {
+	now := time.Now().UTC().Truncate(time.Second)
+	return map[string]interface{}{"tokens_valid_after": now, "updated_at": now}
 }

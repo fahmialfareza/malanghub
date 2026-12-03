@@ -8,23 +8,27 @@ import (
 )
 
 type User struct {
-	ID        string    `gorm:"primaryKey;type:varchar(24)" json:"_id"`
-	Name      string    `json:"name"`
-	Email     string    `gorm:"uniqueIndex" json:"email"`
-	Password  string    `json:"password,omitempty"`
-	Role      string    `json:"role"`
-	Photo     string    `json:"photo,omitempty"`
-	Motto     string    `json:"motto,omitempty"`
-	Bio       string    `json:"bio,omitempty"`
-	Instagram string    `json:"instagram,omitempty"`
-	Facebook  string    `json:"facebook,omitempty"`
-	Twitter   string    `json:"twitter,omitempty"`
-	Tiktok    string    `json:"tiktok,omitempty"`
-	Linkedin  string    `json:"linkedin,omitempty"`
-	AppleSub  string    `gorm:"index" json:"apple_sub,omitempty"`
-	Deleted   *bool     `json:"deleted,omitempty"`
-	CreatedAt time.Time `json:"created_at,omitempty"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	ID        string `gorm:"primaryKey;type:varchar(24)" json:"_id"`
+	Name      string `json:"name"`
+	Email     string `gorm:"uniqueIndex" json:"email"`
+	Password  string `json:"password,omitempty"`
+	Role      string `json:"role"`
+	Photo     string `json:"photo,omitempty"`
+	Motto     string `json:"motto,omitempty"`
+	Bio       string `json:"bio,omitempty"`
+	Instagram string `json:"instagram,omitempty"`
+	Facebook  string `json:"facebook,omitempty"`
+	Twitter   string `json:"twitter,omitempty"`
+	Tiktok    string `json:"tiktok,omitempty"`
+	Linkedin  string `json:"linkedin,omitempty"`
+	AppleSub  string `gorm:"index" json:"apple_sub,omitempty"`
+	Deleted   *bool  `json:"deleted,omitempty"`
+	// TokensValidAfter revokes every session issued before it (JWT iat).
+	// Set when an identity provider takes over a password account, so a
+	// pre-registered attacker's token stops working. Never sent to clients.
+	TokensValidAfter *time.Time `json:"-"`
+	CreatedAt        time.Time  `json:"created_at,omitempty"`
+	UpdatedAt        time.Time  `json:"updated_at,omitempty"`
 }
 
 func (u *User) BeforeCreate(*gorm.DB) error {

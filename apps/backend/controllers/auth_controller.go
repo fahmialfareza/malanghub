@@ -381,13 +381,15 @@ func tokenForGoogleUser(c *gin.Context, info googleUserInfo) (string, int, gin.H
 // clearPassword removes the password of an account that is being signed in
 // through an identity provider. Signup never verifies email ownership, so the
 // password may have been set by someone else (pre-account hijacking); from
-// now on the account signs in through the identity provider.
+// now on the account signs in through the identity provider, and sessions
+// issued under that password are revoked.
 func clearPassword(c *gin.Context, u models.User) error {
 	if u.Password == "" {
 		return nil
 	}
-	return db.DB().WithContext(c).Model(&models.User{}).Where("id = ?", u.ID).
-		Updates(map[string]interface{}{"password": "", "updated_at": time.Now().UTC()}).Error
+	update := auth.RevokeSessionsUpdate()
+	update["password"] = ""
+	return db.DB().WithContext(c).Model(&models.User{}).Where("id = ?", u.ID).Updates(update).Error
 }
 
 func isAllowedGoogleAudience(audience string) bool {
@@ -585,9 +587,15 @@ func tokenForAppleUser(c *gin.Context, appleSub, email, name string) (string, in
 		u = newU
 	} else if u.AppleSub == "" {
 		// first Apple link of an existing account: Apple verified the email,
-		// so drop any password set before (see clearPassword)
+		// so drop any password set before and its sessions (see clearPassword)
+		update := map[string]interface{}{"apple_sub": appleSub, "password": "", "updated_at": time.Now().UTC()}
+		if u.Password != "" {
+			update = auth.RevokeSessionsUpdate()
+			update["apple_sub"] = appleSub
+			update["password"] = ""
+		}
 		if err := gdb.WithContext(c).Model(&models.User{}).Where("id = ?", u.ID).
-			Updates(map[string]interface{}{"apple_sub": appleSub, "password": "", "updated_at": time.Now().UTC()}).Error; err != nil {
+			Updates(update).Error; err != nil {
 			return "", http.StatusInternalServerError, gin.H{"message": "failed to link account"}
 		}
 	}
