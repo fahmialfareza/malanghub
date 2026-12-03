@@ -36,7 +36,7 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Apply release version
         run: |
@@ -62,7 +62,7 @@ jobs:
             > apps/native/.env.local
 
       - name: Cache Rust registry for Snap build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry/index
@@ -76,7 +76,7 @@ jobs:
         uses: canonical/action-build@v1
 
       - name: Upload Snap artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: malanghub-snap-${{ matrix.arch }}
           path: ${{ steps.snapcraft.outputs.snap }}
