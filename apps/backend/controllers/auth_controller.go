@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	jwtv5 "github.com/golang-jwt/jwt/v5"
@@ -463,6 +464,20 @@ type appleJWKS struct {
 	Keys []appleJWK `json:"keys"`
 }
 
+// appleKeyCache keeps Apple's JWKS so sign-in does not fetch it on every
+// request. Keys are refreshed after appleKeysTTL, or early when a token names
+// an unknown kid (Apple rotated keys), at most once per appleKeysMinRefresh.
+var appleKeyCache struct {
+	sync.Mutex
+	keys      []appleJWK
+	fetchedAt time.Time
+}
+
+const (
+	appleKeysTTL        = time.Hour
+	appleKeysMinRefresh = time.Minute
+)
+
 func fetchApplePublicKeys(c *gin.Context) ([]appleJWK, error) {
 	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, "https://appleid.apple.com/auth/keys", nil)
 	if err != nil {
@@ -475,12 +490,50 @@ func fetchApplePublicKeys(c *gin.Context) ([]appleJWK, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("apple keys: status %d", resp.StatusCode)
+	}
 
 	var jwks appleJWKS
-	if err := json.NewDecoder(resp.Body).Decode(&jwks); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&jwks); err != nil {
 		return nil, err
 	}
 	return jwks.Keys, nil
+}
+
+// appleKeyForKid returns Apple's public key for kid, using the cache.
+func appleKeyForKid(c *gin.Context, kid string) (*rsa.PublicKey, error) {
+	appleKeyCache.Lock()
+	defer appleKeyCache.Unlock()
+
+	find := func() (appleJWK, bool) {
+		for _, k := range appleKeyCache.keys {
+			if k.Kid == kid {
+				return k, true
+			}
+		}
+		return appleJWK{}, false
+	}
+
+	age := time.Since(appleKeyCache.fetchedAt)
+	k, ok := find()
+	if age > appleKeysTTL || (!ok && age > appleKeysMinRefresh) {
+		keys, err := fetchApplePublicKeys(c)
+		if err != nil {
+			if !ok {
+				return nil, fmt.Errorf("fetch Apple JWKS: %w", err)
+			}
+			// keep serving the cached key if Apple is briefly unreachable
+		} else {
+			appleKeyCache.keys = keys
+			appleKeyCache.fetchedAt = time.Now()
+			k, ok = find()
+		}
+	}
+	if !ok {
+		return nil, fmt.Errorf("no key for kid=%q", kid)
+	}
+	return jwkToRSAPublicKey(k)
 }
 
 func jwkToRSAPublicKey(jwk appleJWK) (*rsa.PublicKey, error) {
@@ -499,11 +552,6 @@ func jwkToRSAPublicKey(jwk appleJWK) (*rsa.PublicKey, error) {
 }
 
 func verifyAppleIdentityToken(c *gin.Context, identityToken string) (jwtv5.MapClaims, error) {
-	keys, err := fetchApplePublicKeys(c)
-	if err != nil {
-		return nil, fmt.Errorf("fetch Apple JWKS: %w", err)
-	}
-
 	audiences := allowedAppleAudiences()
 	if len(audiences) == 0 {
 		return nil, fmt.Errorf("no Apple client IDs configured")
@@ -514,12 +562,7 @@ func verifyAppleIdentityToken(c *gin.Context, identityToken string) (jwtv5.MapCl
 			return nil, fmt.Errorf("unexpected alg: %v", token.Header["alg"])
 		}
 		kid, _ := token.Header["kid"].(string)
-		for _, k := range keys {
-			if k.Kid == kid {
-				return jwkToRSAPublicKey(k)
-			}
-		}
-		return nil, fmt.Errorf("no key for kid=%q", kid)
+		return appleKeyForKid(c, kid)
 	},
 		jwtv5.WithIssuer("https://appleid.apple.com"),
 		jwtv5.WithAudience(audiences...),

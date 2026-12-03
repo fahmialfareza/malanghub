@@ -17,6 +17,9 @@ func Register(r *gin.Engine) {
 	// per-IP attempt limits; /api/auth and /api/users mirrors share a bucket
 	signinLimit := middleware.RateLimitByIP("signin", authRateLimitPerHour(), time.Hour)
 	signupLimit := middleware.RateLimitByIP("signup", authRateLimitPerHour(), time.Hour)
+	// Google/Apple sign-in calls the identity provider on every request;
+	// twice the password limit leaves room for users sharing a carrier NAT.
+	federatedLimit := middleware.RateLimitByIP("federated", 2*authRateLimitPerHour(), time.Hour)
 
 	// Responses are private by default; publicCache marks GETs that are the
 	// same for every caller as cacheable by Cloudflare for a short time.
@@ -27,16 +30,16 @@ func Register(r *gin.Engine) {
 		auth := api.Group("/auth")
 		auth.POST("/signup", signupLimit, controllers.Signup)
 		auth.POST("/signin", signinLimit, controllers.Signin)
-		auth.POST("/google", controllers.GoogleSignIn)
-		auth.POST("/apple", controllers.AppleSignIn)
+		auth.POST("/google", federatedLimit, controllers.GoogleSignIn)
+		auth.POST("/apple", federatedLimit, controllers.AppleSignIn)
 
 		users := api.Group("/users")
 		// Mirror original Node routes: GET /api/users returns profile when authenticated
 		users.GET("", authpkg.JWTMiddleware(), controllers.GetProfile)
 		users.POST("/signup", signupLimit, controllers.Signup)
 		users.POST("/signin", signinLimit, controllers.Signin)
-		users.POST("/google", controllers.GoogleSignIn)
-		users.POST("/apple", controllers.AppleSignIn)
+		users.POST("/google", federatedLimit, controllers.GoogleSignIn)
+		users.POST("/apple", federatedLimit, controllers.AppleSignIn)
 		users.PUT("", authpkg.JWTMiddleware(), controllers.UpdateProfile)
 		users.DELETE("", authpkg.JWTMiddleware(), controllers.DeleteAccount)
 		// Admin listing endpoint kept at /all
@@ -115,7 +118,8 @@ func Register(r *gin.Engine) {
 }
 
 // authRateLimitPerHour reads AUTH_RATE_LIMIT_PER_HOUR (default 30), the
-// per-IP limit for each of signin and signup. 0 disables it.
+// per-IP limit for each of signin and signup (Google/Apple sign-in gets twice
+// this). 0 disables them.
 func authRateLimitPerHour() int {
 	if n, err := strconv.Atoi(os.Getenv("AUTH_RATE_LIMIT_PER_HOUR")); err == nil {
 		return n
