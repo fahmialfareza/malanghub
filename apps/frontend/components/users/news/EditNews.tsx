@@ -57,11 +57,14 @@ const EditNews = ({
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
 
+    const reviewedAt = currentNewsDraft?.updated_at;
     const data: UpdateNewsDraftApproved = {
       title,
       content,
       approved,
       message,
+      reviewedAt:
+        reviewedAt instanceof Date ? reviewedAt.toISOString() : reviewedAt,
     };
 
     if (currentNewsDraft) {

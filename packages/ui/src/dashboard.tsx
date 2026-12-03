@@ -85,6 +85,11 @@ type ModalKind =
 const getId = (value?: { id?: string; _id?: string } | null) =>
   value?.id ?? value?._id ?? "";
 
+// API timestamps arrive as ISO strings; pass them through unchanged so the
+// backend can compare at full precision.
+const toTimestamp = (value?: string | Date) =>
+  value instanceof Date ? value.toISOString() : value;
+
 const getNewsCategoryId = (news?: News | null) => {
   if (!news?.category) return "";
   return typeof news.category === "string" ? news.category : getId(news.category);
@@ -1284,7 +1289,7 @@ const ApproveDraftModal = ({
     approveDraft.mutate(
       {
         id: getId(draft),
-        data: form,
+        data: { ...form, reviewedAt: toTimestamp(draft.updated_at) },
       },
       {
         onSuccess: () => {

@@ -12,4 +12,6 @@ export interface UpdateNewsDraftApproved {
   content: string;
   message: string;
   approved: boolean;
+  /** updated_at of the reviewed draft; see ApproveNewsDraftRequest */
+  reviewedAt?: string;
 }

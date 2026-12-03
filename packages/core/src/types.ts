@@ -153,6 +153,9 @@ export interface ApproveNewsDraftRequest {
   content: string;
   approved: boolean;
   message: string;
+  /** updated_at of the draft that was reviewed; the backend rejects the
+   * approval with 409 if the author changed the draft since. */
+  reviewedAt?: string;
 }
 
 export interface NewsListParams {

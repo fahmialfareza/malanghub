@@ -268,6 +268,20 @@ func UpdateNews(c *gin.Context) {
 	}
 	update["updated_at"] = time.Now().UTC()
 
+	// reviewedAt is the updated_at of the draft the admin reviewed. When sent,
+	// the update only applies if the author has not changed the draft since,
+	// so an approval cannot publish an image, category or tags nobody saw.
+	// Optional so older app builds keep working.
+	var reviewedAt *time.Time
+	if s, ok := newData["reviewedAt"].(string); ok && s != "" {
+		t, err := time.Parse(time.RFC3339Nano, s)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "invalid reviewedAt"})
+			return
+		}
+		reviewedAt = &t
+	}
+
 	gdb := db.DB()
 	if gdb == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "db not initialized"})
@@ -276,7 +290,12 @@ func UpdateNews(c *gin.Context) {
 
 	var updated models.News
 	err := gdb.WithContext(c).Transaction(func(tx *gorm.DB) error {
-		res := tx.Model(&models.News{}).Where("id = ? AND approved = ?", id, false).Updates(update)
+		q := tx.Model(&models.News{}).Where("id = ? AND approved = ?", id, false)
+		if reviewedAt != nil {
+			// 1ms of slack: clients may send the timestamp at ms precision
+			q = q.Where("updated_at <= ?", reviewedAt.Add(time.Millisecond))
+		}
+		res := q.Updates(update)
 		if res.Error != nil {
 			return res.Error
 		}
@@ -291,6 +310,14 @@ func UpdateNews(c *gin.Context) {
 		return tx.Scopes(db.WithNewsRelations).Take(&updated, "id = ?", id).Error
 	})
 	if db.IsNotFound(err) {
+		if reviewedAt != nil {
+			var pending int64
+			gdb.WithContext(c).Model(&models.News{}).Where("id = ? AND approved = ?", id, false).Count(&pending)
+			if pending > 0 {
+				c.JSON(http.StatusConflict, gin.H{"message": "Draf telah diubah penulis sejak Anda membukanya. Muat ulang dan tinjau kembali sebelum menyetujui."})
+				return
+			}
+		}
 		c.JSON(http.StatusNotFound, gin.H{"message": "news not found or already approved"})
 		return
 	}
