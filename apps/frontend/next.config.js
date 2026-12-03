@@ -1,4 +1,4 @@
-const { withSentryConfig } = require("@sentry/nextjs");
+const { withSentryConfig } = require("@sentry/nextjs/config");
 
 // Static export served as plain files by Cloudflare Pages (no Worker).
 // Headers and rewrites live in public/_headers and public/_redirects; the
@@ -39,7 +39,9 @@ const sentryWrappedConfig = withSentryConfig(baseConfig, {
   reactComponentAnnotation: {
     enabled: true,
   },
-  disableLogger: true,
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+  },
   sourcemaps: {
     disable: false,
   },
