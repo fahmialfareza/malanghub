@@ -27,7 +27,8 @@
   },
   "pnpm": {
     "overrides": {
-      "fast-uri@3": "^3.1.9"
+      "fast-uri@3": "^3.1.9",
+      "glob@13": "^14.0.6"
     },
     "onlyBuiltDependencies": [
       "@newrelic/fn-inspect",
