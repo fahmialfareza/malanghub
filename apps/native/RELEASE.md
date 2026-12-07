@@ -20,7 +20,55 @@ MALANGHUB_RELEASE_VERSION=1.0.1 pnpm release android 101
 MALANGHUB_RELEASE_REF=main pnpm release ios 100
 MALANGHUB_ANDROID_TRACK=internal MALANGHUB_ANDROID_STATUS=draft pnpm release android 100
 MALANGHUB_SNAP_CHANNEL=edge pnpm release linux 100
+MALANGHUB_MACOS_RUNNER=github pnpm release ios 100   # GitHub-hosted Mac
+MALANGHUB_RUNNER_DIR=/path/to/runner pnpm release macos 100
 ```
+
+## Self-hosted Mac runner (iOS and macOS)
+
+`pnpm release ios|macos` runs the job on the release Mac (runner labels
+`self-hosted`, `release-mac`) instead of a GitHub-hosted Mac, which uses about
+ten times the Actions minutes of Linux. The script:
+
+1. starts the runner from `/Volumes/Reza PM9A1/actions-runner/malanghub`
+   (`MALANGHUB_RUNNER_DIR`) if it isn't running (its log path is printed),
+2. dispatches the workflow with `macos_runner=self-hosted`,
+3. follows the run with `gh run watch` until it ends,
+4. stops the runner again. Ctrl+C cancels the run and waits for its cleanup
+   step first; a second Ctrl+C stops the runner at once.
+
+Keep the Terminal open until it finishes. The runner lives on the external
+SSD, and macOS doesn't let background (launchd) services read external drives,
+so it runs from Terminal, not as a service. For a run started from the
+workflow's "Run workflow" form, start it by hand with `./run.sh` in its folder.
+`MALANGHUB_MACOS_RUNNER=github` (or `macos_runner=github` in the form) uses a
+GitHub-hosted Mac; Android, Windows and Linux always do.
+
+On this Mac the jobs change nothing for longer than the run, and use no
+`sudo`:
+
+- Certificates go into a temporary keychain with a random password, added in
+  front of the user's keychain list; the list is restored and the keychain
+  deleted afterwards. The default keychain isn't changed.
+- Xcode is chosen with `DEVELOPER_DIR` for the job (the Xcode `xcode-select -p`
+  points at), not `xcode-select -s`. iOS needs Xcode with the iOS 26 SDK or
+  newer.
+- The iOS provisioning profile is installed only where it isn't there yet
+  (`~/Library/Developer/Xcode/UserData/Provisioning Profiles` and
+  `~/Library/MobileDevice/Provisioning Profiles`), and only the files the run
+  added are removed.
+- The App Store Connect key is written to `~/.appstoreconnect/private_keys`
+  only if it isn't there already, and only a key the run wrote is removed.
+
+Runner setup (once): extract the latest `actions-runner-osx-arm64` release
+into the runner folder and register it for `fahmialfareza/malanghub` with
+`./config.sh --labels release-mac --work _work`. The folder's path has a
+space, and the runner runs each step's script from the work folder without
+quoting it, so point the work folder at a link without one
+(`ln -sfn "$PWD/_work" ~/.malanghub-runner-work`) and set `"workFolder"` in
+the runner's `.runner` file to that link's full path. The Mac needs Xcode,
+plus `xcodegen` (Homebrew) for `tauri ios init`; the jobs install Rust, pnpm
+and Node themselves.
 
 ## GitHub Secrets
 
@@ -71,8 +119,9 @@ pnpm --filter native mobile:init ios
 For a local iOS App Store archive, also mimic the workflow's `xcodebuild`
 bundle-ID wrapper or use `pnpm release ios <build-number>` so the final archive
 does not fall back to the internal `com.malanghub.mobile` generator ID.
-The iOS App Store workflow runs on `macos-26` and verifies the selected iPhoneOS
-SDK is 26 or newer before building. The workflow writes `CFBundleVersion` through
+The iOS App Store workflow runs on the self-hosted Mac (or `macos-26` with
+`macos_runner=github`) and verifies the selected iPhoneOS SDK is 26 or newer
+before building. The workflow writes `CFBundleVersion` through
 `pnpm --filter native release:version <version> <build-number>` and does not pass
 Tauri's extra `--build-number` flag, so App Store Connect receives the same build
 number that is embedded in the IPA.
@@ -84,7 +133,6 @@ Apple App Store Connect:
 | `APPLE_TEAM_ID`                           | Apple Developer Team ID                                                           |
 | `APPLE_DISTRIBUTION_CERTIFICATE_BASE64`   | Base64 `.p12` Apple Distribution certificate                                      |
 | `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | Password used when exporting that `.p12`                                          |
-| `APPLE_KEYCHAIN_PASSWORD`                 | Any strong temporary CI keychain password                                         |
 | `IOS_PROVISIONING_PROFILE_BASE64`         | Base64 iOS App Store distribution provisioning profile for `com.malanghub.native` |
 | `MACOS_PROVISIONING_PROFILE_BASE64`       | Base64 Mac App Store provisioning profile                                         |
 | `MACOS_APP_SIGNING_IDENTITY`              | Usually `3rd Party Mac Developer Application: ...`                                |
@@ -228,4 +276,3 @@ pnpm ota:preview --runtime 1.0.1
   launch.
 - History and rollback: `ota list --channel production`,
   `ota rollback --channel production --platform macos --runtime 1.0.1`.
-
