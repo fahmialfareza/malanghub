@@ -200,3 +200,32 @@ Windows:
 
 The MSIX script generates the required wide tile logo during packaging so
 `Square310x310Logo` and `Wide310x150Logo` are present together in the manifest.
+
+## OTA updates (frontend only)
+
+Store builds include `tauri-plugin-ota` (`src-tauri/vendor/tauri-plugin-ota`,
+copied from `my-code/ota-server`). It downloads newer frontend files from
+`ota.malanghub.com` in the background and switches to them silently on the
+next launch, on every platform. Rust code, plugins, capabilities and
+`tauri.conf.json` changes still need a store release.
+
+```bash
+pnpm ota:production --runtime 1.0.1   # build the frontend, sign, publish
+pnpm ota:preview --runtime 1.0.1
+```
+
+- `--runtime` must be the version of the store builds the update is for
+  (`MALANGHUB_RELEASE_VERSION`, 1.0.0 by default). Updates only reach builds
+  of that exact version.
+- Build with production settings: put the same `VITE_*` values as the GitHub
+  secrets in `.env.production` (gitignored). `ota publish` refuses a build
+  that points at localhost or a private IP.
+- Updates are signed with `~/.config/malanghub/ota-keys/private-key.pem`
+  (release Mac only; keep a copy in the password manager). The matching public
+  key is `plugins.ota.publicKey` in `tauri.conf.json`.
+- The page calls `plugin:ota|ready` after it renders (`src/main.tsx`). An
+  update that never gets there is rolled back automatically on the next
+  launch.
+- History and rollback: `ota list --channel production`,
+  `ota rollback --channel production --platform macos --runtime 1.0.1`.
+

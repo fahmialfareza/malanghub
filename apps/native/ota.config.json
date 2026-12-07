@@ -1,0 +1,22 @@
+{
+  "kind": "tauri",
+  "bucket": "ota-malanghub",
+  "target": "app",
+  "assetsUrl": "https://ota-cdn.malanghub.com",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux",
+    "android",
+    "ios"
+  ],
+  "distDir": "dist",
+  "tauriConfig": "src-tauri/tauri.conf.json",
+  "signed": true,
+  "keyId": "main",
+  "privateKeyPath": "~/.config/malanghub/ota-keys/private-key.pem",
+  "publicKeyPath": "~/.config/malanghub/ota-keys/public-key.pem",
+  "allowedLocalPorts": [
+    47815
+  ]
+}

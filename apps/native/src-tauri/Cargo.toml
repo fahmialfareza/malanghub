@@ -21,6 +21,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-deep-link = "2"
 tauri-plugin-os = "2"
+# Silent OTA updates of the bundled frontend (my-code/ota-server).
+tauri-plugin-ota = { path = "vendor/tauri-plugin-ota" }
 
 # Patched tao for the iOS 27 UIScene life cycle; see patches/tao/MALANGHUB_PATCH.md.
 [patch.crates-io]

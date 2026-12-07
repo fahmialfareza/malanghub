@@ -1501,3 +1501,16 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <App />
   </React.StrictMode>,
 );
+
+// OTA (tauri-plugin-ota): this frontend started, so keep it. If an update's
+// frontend never gets here, the app goes back to the previous one on the next
+// launch. Outside the Tauri app this does nothing.
+window.setTimeout(() => {
+  (
+    window as unknown as {
+      __TAURI_INTERNALS__?: { invoke: (cmd: string) => Promise<unknown> };
+    }
+  ).__TAURI_INTERNALS__
+    ?.invoke("plugin:ota|ready")
+    .catch(() => {});
+}, 1000);

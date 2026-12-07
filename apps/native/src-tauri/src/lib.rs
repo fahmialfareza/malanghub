@@ -12,7 +12,13 @@ mod loopback;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // OTA: serve the newest downloaded frontend in place of the bundled one
+    // (falls back to the bundled files). Updates apply silently next launch.
+    let mut context = tauri::generate_context!();
+    let ota = tauri_plugin_ota::wrap(&mut context);
+
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_ota::init(ota))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_shell::init())
@@ -44,7 +50,7 @@ pub fn run() {
             }
             create_main_window(app, use_localhost)
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

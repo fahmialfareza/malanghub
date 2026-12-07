@@ -73,6 +73,11 @@
       "desktop": {
         "schemes": ["com.malanghub.native"]
       }
+    },
+    "ota": {
+      "url": "https://ota.malanghub.com/app/manifest",
+      "channel": "production",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmDgHF4J3D2RaEfsYGIB9\nMFAZHrq7lLBUKxT0nyNxDfIGfXFnFb4Gw129SRsWyNPQ/btDriCrF2SYcdSnPwGN\nzGaOCqYP+A44rkEVODpqyhMJ4cb7S2lS1824Ij/gV9SP5g/1p9VOeOf0rLwMZaI7\ng77xYaWEHJ/NAfda6uLfQdoxKhCma/L4XKGJQdO2J3+MbwJkZNasuku/bsURdqfz\nutMIr4s6A51ROVNmS70e5iSM3tZlCYRGcPdZZU77dBh8LYj9L20jXZivPFuO+QRE\nS0RXY5bpDeM9IdzuGBuCgN65asf4IbqBcy0XAJGHgamiocho7Iw4wLiP8j1ulLkQ\nmwIDAQAB\n-----END PUBLIC KEY-----"
     }
   }
 }

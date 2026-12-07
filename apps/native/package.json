@@ -23,6 +23,8 @@
     "release:version": "node ./scripts/set-release-version.mjs",
     "ios:device": "node ./scripts/mobile-device-dev.mjs ios",
     "android:device": "node ./scripts/mobile-device-dev.mjs android",
+    "ota:preview": "pnpm build && ota publish --channel preview",
+    "ota:production": "pnpm build && ota publish --channel production",
     "tauri": "tauri"
   },
   "dependencies": {
