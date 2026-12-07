@@ -18,8 +18,8 @@
     "reset": "pnpm run clean && pnpm install"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
-    "turbo": "2.11.12",
+    "prettier": "^3.10.2",
+    "turbo": "2.11.13",
     "typescript": "5.9.2"
   },
   "engines": {
