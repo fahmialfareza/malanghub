@@ -9,7 +9,7 @@ import { fetchJson, pageCountOf } from "../utils/pagination";
 import { NewsWithPagination } from "../models/news";
 import { UserProfile as UserProfileModel } from "../models/user";
 
-type ProfileProps = Omit<UserProfileData, "user" | "setActiveLink">;
+type ProfileProps = Omit<UserProfileData, "setActiveLink">;
 
 const USER_PATH = /^\/users\/([0-9a-f]{24})\/?$/;
 const API_ADDRESS = process.env.NEXT_PUBLIC_API_ADDRESS;
