@@ -75,14 +75,14 @@ const Header = ({
     if (token) {
       loadUser();
     }
-  }, []);
+  }, [getNewsCategories, loadUser]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (isAuthenticated && token) {
       loadUser();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loadUser]);
 
   useEffect(() => {
     const closeMenu = () => setMenuOpen(false);

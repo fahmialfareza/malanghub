@@ -80,19 +80,15 @@ const EditNewsDraft = ({
   }
 
   useEffect(() => {
-    getNewsTags();
-  }, []);
-
-  useEffect(() => {
     clearNewsTags();
     getNewsTags();
-  }, [currentNewsDraft]);
+  }, [currentNewsDraft, clearNewsTags, getNewsTags]);
 
   useEffect(() => {
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
     const trueFalse = event.target.checked;

@@ -28,7 +28,7 @@ const AddTag = ({
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();

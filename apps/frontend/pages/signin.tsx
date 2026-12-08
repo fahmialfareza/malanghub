@@ -2,7 +2,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import Head from "next/head";
 import { connect } from "react-redux";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import { signIn, googleLogin } from "../redux/actions/userActions";
 import { setActiveLink, setAlert } from "../redux/actions/layoutActions";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
@@ -21,7 +21,7 @@ interface SignInProps {
 }
 
 const SignIn = ({
-  user: { isAuthenticated, error, token },
+  user: { isAuthenticated, error },
   signIn,
   googleLogin,
   setActiveLink,
@@ -31,7 +31,7 @@ const SignIn = ({
 
   useEffect(() => {
     setActiveLink("signin");
-  }, []);
+  }, [setActiveLink]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -39,13 +39,13 @@ const SignIn = ({
     const token = localStorage.getItem("token");
 
     if (isAuthenticated && token) {
-      router.push("/users");
+      Router.push("/users");
     }
 
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error, isAuthenticated, router.isReady]);
+  }, [error, isAuthenticated, router.isReady, setAlert]);
 
   const [user, setUser] = useState({
     email: "",

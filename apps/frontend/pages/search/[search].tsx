@@ -65,7 +65,7 @@ const SearchNews = ({ setActiveLink }: SearchNewsProps) => {
 
   useEffect(() => {
     setActiveLink("news");
-  }, []);
+  }, [setActiveLink]);
 
   useEffect(() => {
     if (!router.isReady) return;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import Image from "next/image";
 import { connect } from "react-redux";
 import Moment from "react-moment";
@@ -67,6 +67,13 @@ const NewsDraft = ({
     ? { href: "/users/news/agreements", label: "Persetujuan Berita" }
     : { href: "/users/news/drafts", label: "Antrian Berita" };
 
+  // Latest user for the ready check below, without re-running it on every
+  // user change (loadUser replaces `user`, which would refire loadUser).
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
   useEffect(() => {
     if (!router.isReady) return;
 
@@ -75,12 +82,12 @@ const NewsDraft = ({
       loadUser();
     }
 
-    if (!user && !token) {
-      router.push("/signin");
+    if (!userRef.current && !token) {
+      Router.push("/signin");
     }
 
     setActiveLink("");
-  }, [router.isReady]); // Only depend on router.isReady, not user or loadUser
+  }, [router.isReady, loadUser, setActiveLink]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -100,7 +107,7 @@ const NewsDraft = ({
       .catch((e) => {
         if (cancelled) return;
         if (e?.response?.status === 401) {
-          router.push("/signin");
+          Router.push("/signin");
           return;
         }
         setCurrentNewsDraft(undefined);

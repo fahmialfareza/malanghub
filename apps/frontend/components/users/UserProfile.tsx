@@ -54,7 +54,7 @@ const GetUserProfile = ({
 }: UserProfileData) => {
   useEffect(() => {
     setActiveLink("");
-  }, []);
+  }, [setActiveLink]);
 
   const basePath = `/users/${userProfile?._id ?? userId}`;
   const {

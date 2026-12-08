@@ -1,7 +1,7 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import { connect } from "react-redux";
 import {
   Breadcrumbs,
@@ -96,7 +96,14 @@ const DashboardLayout = ({
 
   useEffect(() => {
     setActiveLink("");
-  }, []);
+  }, [setActiveLink]);
+
+  // Latest user for the ready check below, without re-running it on every
+  // user change (loadUser replaces `user`).
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Guests go to /signin; a stored token loads the user if it isn't yet.
   useEffect(() => {
@@ -105,26 +112,26 @@ const DashboardLayout = ({
     const token = localStorage.getItem("token");
 
     if (!token) {
-      if (user) logout();
-      router.replace("/signin");
+      if (userRef.current) logout();
+      Router.replace("/signin");
       return;
     }
 
-    if (!user) loadUser();
-  }, [router.isReady]);
+    if (!userRef.current) loadUser();
+  }, [router.isReady, loadUser, logout]);
 
   // loadUser clears the token when it fails, so re-check after auth changes.
   useEffect(() => {
     if (!router.isReady || user) return;
 
     if (!localStorage.getItem("token")) {
-      router.replace("/signin");
+      Router.replace("/signin");
     }
   }, [router.isReady, user, error]);
 
   useEffect(() => {
     if (adminOnly && user && !isAdmin) {
-      router.replace("/users");
+      Router.replace("/users");
     }
   }, [adminOnly, user, isAdmin]);
 

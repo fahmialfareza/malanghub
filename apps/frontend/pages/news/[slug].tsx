@@ -26,16 +26,12 @@ import {
 } from "@malanghub/ui";
 import { RootState } from "../../redux/store";
 import { GetStaticPropsContext } from "next";
-import { UserReducerState } from "../../redux/types";
 import {
   News,
-  NewsCategory,
-  NewsTag,
   NewsWithPagination,
   newsCategoryOf,
   newsTagsOf,
 } from "../../models/news";
-import { User } from "../../models/user";
 
 const shareButtonClass =
   "inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-body no-underline transition-colors hover:border-brand hover:bg-brand hover:text-brand-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
@@ -76,7 +72,7 @@ const SingleNews = ({
 
   useEffect(() => {
     setActiveLink("news");
-  }, []);
+  }, [setActiveLink]);
 
   useEffect(() => {
     if (contentRef && contentRef.current) {
