@@ -44,9 +44,5 @@
       "workerd"
     ]
   },
-  "packageManager": "pnpm@10.20.0",
-  "volta": {
-    "node": "26.14.0",
-    "pnpm": "10.20.0"
-  }
+  "packageManager": "pnpm@10.20.0"
 }
