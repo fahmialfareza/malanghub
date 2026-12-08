@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { Dispatch } from "@reduxjs/toolkit";
+import type { AppDispatch, RootState } from "../store";
 import {
   USER_SIGNUP_SUCCESS,
   USER_SIGNUP_FAIL,
@@ -27,10 +28,34 @@ import {
   UpdateProfileRequest,
 } from "./types/user";
 
+// The one request for the signed-in user. Several components ask for it as a
+// page mounts (Header, DashboardLayout, the draft page) and the auth actions
+// ask again after a token arrives: callers share the request in flight, and
+// skip it once the user is loaded unless they pass force. A forced load (a new
+// token) runs after any request in flight, so it never reuses an old token's.
+let loadUserInFlight: Promise<void> | null = null;
+
 // Load User
-export const loadUser = () => async (dispatch: Dispatch) => {
+export const loadUser =
+  ({ force = false }: { force?: boolean } = {}) =>
+  (dispatch: Dispatch, getState: () => RootState): Promise<void> => {
+    if (!force) {
+      if (loadUserInFlight) return loadUserInFlight;
+      if (getState().user.user) return Promise.resolve();
+    }
+
+    const current: Promise<void> = (loadUserInFlight ?? Promise.resolve())
+      .then(() => fetchUser(dispatch))
+      .finally(() => {
+        if (loadUserInFlight === current) loadUserInFlight = null;
+      });
+    loadUserInFlight = current;
+    return current;
+  };
+
+const fetchUser = (dispatch: Dispatch) =>
   Sentry.startSpan({ name: "userActions.loadUser" }, async () => {
-    setLoading();
+    dispatch(setLoading());
 
     const token = localStorage.getItem("token");
     if (token) {
@@ -48,13 +73,12 @@ export const loadUser = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
       localStorage.removeItem("token");
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
-        dispatch({
-          type: USER_AUTH_ERROR,
-          payload: error.response?.data.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_AUTH_ERROR,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({
@@ -63,7 +87,6 @@ export const loadUser = () => async (dispatch: Dispatch) => {
       }, 5000);
     }
   });
-};
 
 export const getUserProfile =
   (data: UserProfile) => async (dispatch: Dispatch) => {
@@ -75,9 +98,9 @@ export const getUserProfile =
 
 export const getUser = (id: string) => async (dispatch: Dispatch) => {
   Sentry.startSpan({ name: "userActions.getUser" }, async () => {
-    setLoading();
+    dispatch(setLoading());
 
-    let config = {
+    const config = {
       method: "get",
       url: `/api/users/${id}`,
     };
@@ -92,13 +115,12 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
     } catch (e) {
       Sentry.captureException(e);
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
-        dispatch({
-          type: USER_GET_PROFILE_ERROR,
-          payload: error?.response?.data?.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_GET_PROFILE_ERROR,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({
@@ -112,15 +134,15 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
 // Update Profile
 export const updateProfile =
   (formData: UpdateProfileRequest) => async (dispatch: Dispatch) => {
-    Sentry.startSpan({ name: "userActions.updateProfile" }, async () => {
-      setLoading();
+    return Sentry.startSpan({ name: "userActions.updateProfile" }, async (): Promise<boolean> => {
+      dispatch(setLoading());
 
       const token = localStorage.getItem("token");
       if (token) {
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("name", formData.name);
       if (formData.photo)
         data.append("photo", formData.photo, formData.photoName);
@@ -132,7 +154,7 @@ export const updateProfile =
       if (formData.tiktok) data.append("tiktok", formData.tiktok);
       if (formData.linkedin) data.append("linkedin", formData.linkedin);
 
-      var config = {
+      const config = {
         method: "put",
         url: "/api/users",
         data: data,
@@ -145,31 +167,34 @@ export const updateProfile =
           type: USER_UPDATE_PROFILE,
           payload: res.data.data,
         });
+
+        return true;
       } catch (e) {
         Sentry.captureException(e);
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
-          dispatch({
-            type: USER_UPDATE_PROFILE_ERRORS,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_UPDATE_PROFILE_ERRORS,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
             type: USER_CLEAR_ERRORS,
           });
         }, 5000);
+
+        return false;
       }
     });
   };
 
 // Sign Up
 export const signUp =
-  (formData: SignUpRequest) => async (dispatch: Dispatch) => {
+  (formData: SignUpRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signUp" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -187,18 +212,18 @@ export const signUp =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
-          dispatch({
-            type: USER_SIGNUP_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNUP_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -211,9 +236,9 @@ export const signUp =
 
 // Login user
 export const signIn =
-  (formData: SignInRequest) => async (dispatch: Dispatch) => {
+  (formData: SignInRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signIn" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -231,18 +256,18 @@ export const signIn =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
-          dispatch({
-            type: USER_SIGNIN_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNIN_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -255,9 +280,9 @@ export const signIn =
 
 // Google Login
 export const googleLogin =
-  (formData: GoogleLoginRequest) => async (dispatch: Dispatch) => {
+  (formData: GoogleLoginRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.googleLogin" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -275,18 +300,18 @@ export const googleLogin =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
-          dispatch({
-            type: USER_SIGNIN_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNIN_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -310,13 +335,12 @@ export const logout = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
       localStorage.removeItem("token");
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
-        dispatch({
-          type: USER_SIGNIN_FAIL,
-          payload: error?.response?.data?.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_SIGNIN_FAIL,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({

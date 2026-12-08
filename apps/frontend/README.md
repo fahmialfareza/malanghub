@@ -29,7 +29,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Cloudflare Pages (static export)
 
-The site is a static export (`output: "export"` in `next.config.js`) served by Cloudflare Pages as plain files. No Worker or Pages Function runs, so there are no CPU limits to hit.
+The site is a static export (`output: "export"` in `next.config.mjs`) served by Cloudflare Pages as plain files. No Worker or Pages Function runs, so there are no CPU limits to hit.
 
 ```bash
 pnpm pages:build    # next build + scripts/generate-seo-files.mts → out/

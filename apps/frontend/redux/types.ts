@@ -15,15 +15,20 @@ export interface UserReducerState {
   token: string | null;
 }
 
+export interface Alert {
+  message: string;
+  type: string;
+}
+
 export interface LayoutReducerState {
   activeLink: string;
-  alert: null | string;
+  alert: null | Alert;
   theme: string | null;
 }
 
 export interface NewsCategoryReducerState {
   newsCategories: NewsCategoryFull[];
-  currentNewsCategory: NewsCategory | null;
+  currentNewsCategory: Partial<NewsCategory> | null;
   loading: boolean;
   error: string | null;
 }

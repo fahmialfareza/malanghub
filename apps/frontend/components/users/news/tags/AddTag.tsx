@@ -28,7 +28,7 @@ const AddTag = ({
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -77,5 +77,4 @@ const mapStateToProps = (state: RootState) => ({
   newsTag: state.newsTag,
 });
 
-// @ts-ignore
 export default connect(mapStateToProps, { createNewsTag, setAlert })(AddTag);

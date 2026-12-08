@@ -5,6 +5,7 @@
 // Imports use the `.ts` extension so Node can run this file directly.
 import { fetchAllNews, fetchList } from "./apiList.ts";
 import { SITE_URL, articleSummary, cdata, escapeXml, excerpt } from "./seo.ts";
+import type { News, NewsTag } from "../models/news.ts";
 
 // ---------------------------------------------------------------- sitemap
 
@@ -159,7 +160,7 @@ export async function buildNewsSitemap(): Promise<string> {
 // -------------------------------------------------------------------- RSS
 
 export async function buildFeed(): Promise<string> {
-  const items = await fetchList<any>(
+  const items = await fetchList<News>(
     "/api/news?page=1&limit=20&sort=-created_at",
   );
   const pubDate = new Date().toUTCString();
@@ -174,13 +175,18 @@ export async function buildFeed(): Promise<string> {
       const itemPubDate = item.created_at
         ? new Date(item.created_at).toUTCString()
         : pubDate;
-      const category = item.category?.name
-        ? `<category>${escapeXml(item.category.name)}</category>`
+      const categoryName =
+        typeof item.category === "object" ? item.category?.name : undefined;
+      const category = categoryName
+        ? `<category>${escapeXml(categoryName)}</category>`
         : "";
       const tagCategories = Array.isArray(item.tags)
-        ? item.tags
-            .filter((t: any) => t?.name)
-            .map((t: any) => `<category>${escapeXml(t.name)}</category>`)
+        ? (item.tags as (NewsTag | string)[])
+            .filter(
+              (t): t is NewsTag & { name: string } =>
+                typeof t === "object" && !!t?.name,
+            )
+            .map((t) => `<category>${escapeXml(t.name)}</category>`)
             .join("\n      ")
         : "";
       const image = item.mainImage

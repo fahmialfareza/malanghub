@@ -22,15 +22,15 @@ export const getNewsTags = () => async (dispatch: Dispatch) => {
   Sentry.startSpan({ name: "newsTagActions.getNewsTags" }, async () => {
     setLoading();
 
-    let config = {
+    const config = {
       method: "get",
       url: "/api/newsTags",
       headers: {},
     };
 
     try {
-      let response = await request(config);
-      let data = await response.data.data;
+      const response = await request(config);
+      const data = await response.data.data;
 
       dispatch({
         type: GET_ALL_NEWS_TAGS,
@@ -40,7 +40,7 @@ export const getNewsTags = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_TAGS_ERROR,
           payload: error?.response?.data?.message,
@@ -66,7 +66,7 @@ export const createNewsTag =
         setAuthToken(token);
       }
 
-      let config = {
+      const config = {
         method: "post",
         url: "/api/newsTags",
         data: formData,
@@ -83,7 +83,7 @@ export const createNewsTag =
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_TAGS_ERROR,
             payload: error?.response?.data?.message,
@@ -133,7 +133,7 @@ export const updateNewsTag =
         setAuthToken(token);
       }
 
-      let config = {
+      const config = {
         method: "put",
         url: `/api/newsTags/${id}`,
         data: formData,
@@ -150,7 +150,7 @@ export const updateNewsTag =
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_TAGS_ERROR,
             payload: error?.response?.data?.message,
@@ -175,7 +175,7 @@ export const deleteNewsTag = (id: string) => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    let config = {
+    const config = {
       method: "delete",
       url: `/api/newsTags/${id}`,
     };
@@ -191,7 +191,7 @@ export const deleteNewsTag = (id: string) => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_TAGS_ERROR,
           payload: error?.response?.data?.message,

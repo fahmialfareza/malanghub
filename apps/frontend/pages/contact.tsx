@@ -12,7 +12,7 @@ interface ContactProps {
 function Contact({ setActiveLink }: ContactProps) {
   useEffect(() => {
     setActiveLink("contact");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

@@ -2,7 +2,7 @@ import { useState, useEffect, ChangeEvent, FormEvent } from "react";
 import Head from "next/head";
 import { connect } from "react-redux";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import { signUp, googleLogin } from "../redux/actions/userActions";
 import { setActiveLink, setAlert } from "../redux/actions/layoutActions";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
@@ -21,7 +21,7 @@ interface SignUpProps {
 }
 
 const SignUp = ({
-  user: { isAuthenticated, error, token },
+  user: { isAuthenticated, error },
   signUp,
   googleLogin,
   setActiveLink,
@@ -31,20 +31,20 @@ const SignUp = ({
 
   useEffect(() => {
     setActiveLink("signup");
-  }, []);
+  }, [setActiveLink]);
 
   useEffect(() => {
     if (!router.isReady) return;
 
     const token = localStorage.getItem("token");
     if (isAuthenticated && token) {
-      router.push("/users");
+      Router.push("/users");
     }
 
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error, isAuthenticated, router.isReady]);
+  }, [error, isAuthenticated, router.isReady, setAlert]);
 
   const [user, setUser] = useState({
     name: "",

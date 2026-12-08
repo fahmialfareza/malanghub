@@ -12,7 +12,7 @@ import {
 } from "./types";
 import { request, setAuthToken } from "../../utils/axiosCreate";
 import * as Sentry from "@sentry/nextjs";
-import { Dispatch } from "@reduxjs/toolkit";
+import { Dispatch, ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { setAlert } from "./layoutActions";
 import { AxiosError } from "axios";
 import { Response } from "../../models/axios";
@@ -31,7 +31,7 @@ export const getAllNewsDrafts = () => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: "/api/newsDrafts",
       headers: {},
@@ -48,7 +48,7 @@ export const getAllNewsDrafts = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_DRAFTS_ERROR,
           payload: error?.response?.data?.message,
@@ -73,7 +73,7 @@ export const getMyNewsDrafts = () => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: "/api/newsDrafts/myDrafts",
     };
@@ -89,10 +89,10 @@ export const getMyNewsDrafts = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_DRAFTS_ERROR,
-          payload: e?.response?.data?.message,
+          payload: error.response?.data?.message,
         });
       }
 
@@ -114,7 +114,7 @@ export const getOneByUser = (id: string) => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: `/api/newsDrafts/${id}`,
     };
@@ -130,7 +130,7 @@ export const getOneByUser = (id: string) => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_DRAFTS_ERROR,
           payload: error?.response?.data?.message,
@@ -148,7 +148,7 @@ export const getOneByUser = (id: string) => async (dispatch: Dispatch) => {
 
 export const createNewsDraft =
   (formData: CreateUpdateNewsDraft) => async (dispatch: Dispatch) => {
-    Sentry.startSpan({ name: "newsDraftActions.createNewsDraft" }, async () => {
+    return Sentry.startSpan({ name: "newsDraftActions.createNewsDraft" }, async (): Promise<boolean> => {
       setLoading();
 
       const token = localStorage.getItem("token");
@@ -156,14 +156,14 @@ export const createNewsDraft =
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("title", formData.title);
       data.append("category", formData.category);
       data.append("mainImage", formData.mainImage!);
       data.append("content", formData.content);
       data.append("tags", formData.tags);
 
-      let config = {
+      const config = {
         method: "post",
         url: "/api/newsDrafts",
         data: data,
@@ -176,11 +176,13 @@ export const createNewsDraft =
           type: ADD_NEWS_DRAFT,
           payload: res.data.data,
         });
+
+        return true;
       } catch (e) {
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_DRAFTS_ERROR,
             payload: error?.response?.data?.message,
@@ -192,6 +194,8 @@ export const createNewsDraft =
             type: NEWS_DRAFTS_CLEAR_ERROR,
           });
         }, 5000);
+
+        return false;
       }
     });
   };
@@ -199,7 +203,7 @@ export const createNewsDraft =
 export const updateNewsDraft =
   (formData: CreateUpdateNewsDraft, id: string) =>
   async (dispatch: Dispatch) => {
-    Sentry.startSpan({ name: "newsDraftActions.updateNewsDraft" }, async () => {
+    return Sentry.startSpan({ name: "newsDraftActions.updateNewsDraft" }, async (): Promise<boolean> => {
       setLoading();
 
       const token = localStorage.getItem("token");
@@ -207,14 +211,14 @@ export const updateNewsDraft =
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("title", formData.title);
       data.append("category", formData.category);
       if (formData.mainImage) data.append("mainImage", formData.mainImage);
       data.append("content", formData.content);
       data.append("tags", formData.tags);
 
-      let config = {
+      const config = {
         method: "put",
         url: `/api/newsDrafts/${id}`,
         data: data,
@@ -227,11 +231,13 @@ export const updateNewsDraft =
           type: UPDATE_NEWS_DRAFT,
           payload: res.data.data,
         });
+
+        return true;
       } catch (e) {
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_DRAFTS_ERROR,
             payload: error?.response?.data?.message,
@@ -243,6 +249,8 @@ export const updateNewsDraft =
             type: NEWS_DRAFTS_CLEAR_ERROR,
           });
         }, 5000);
+
+        return false;
       }
     });
   };
@@ -260,7 +268,7 @@ export const updateNewsDraftApproved =
           setAuthToken(token);
         }
 
-        let config = {
+        const config = {
           method: "put",
           url: `/api/news/${id}`,
           data: formData,
@@ -277,7 +285,7 @@ export const updateNewsDraftApproved =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_DRAFTS_ERROR,
               payload: error?.response?.data?.message,
@@ -319,7 +327,8 @@ export const selectNewsDraft =
   };
 
 export const deleteNewsDraft =
-  (id: string) => async (dispatch: Dispatch<any>) => {
+  (id: string) =>
+  async (dispatch: ThunkDispatch<unknown, unknown, UnknownAction>) => {
     Sentry.startSpan({ name: "newsDraftActions.deleteNewsDraft" }, async () => {
       setLoading();
 
@@ -328,7 +337,7 @@ export const deleteNewsDraft =
         setAuthToken(token);
       }
 
-      var config = {
+      const config = {
         method: "delete",
         url: `/api/newsDrafts/${id}`,
       };
@@ -350,7 +359,7 @@ export const deleteNewsDraft =
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_DRAFTS_ERROR,
             payload: error?.response?.data?.message,

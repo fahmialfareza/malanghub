@@ -35,7 +35,7 @@ export class ApiNotFoundError extends Error {}
  * GET a URL and return its JSON body. Retries transient failures; throws
  * ApiNotFoundError on 404 and Error on any other non-2xx response.
  */
-export const fetchJson = async <T = any>(url: string): Promise<T> => {
+export const fetchJson = async <T = unknown>(url: string): Promise<T> => {
   const response = await fetchWithRetry(url);
   if (response.status === 404) {
     throw new ApiNotFoundError(`Not found: ${url}`);

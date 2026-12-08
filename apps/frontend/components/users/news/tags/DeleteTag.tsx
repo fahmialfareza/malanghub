@@ -54,5 +54,4 @@ const mapStateToProps = (state: RootState) => ({
   newsTag: state.newsTag,
 });
 
-// @ts-ignore
 export default connect(mapStateToProps, { deleteNewsTag })(DeleteTag);

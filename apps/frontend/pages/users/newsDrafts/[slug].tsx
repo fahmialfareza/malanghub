@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import Image from "next/image";
 import { connect } from "react-redux";
 import Moment from "react-moment";
@@ -22,7 +22,7 @@ import {
 } from "@malanghub/ui";
 import { RootState } from "../../../redux/store";
 import { NewsDraftReducerState, UserReducerState } from "../../../redux/types";
-import { News } from "../../../models/news";
+import { News, newsCategoryOf, newsTagsOf } from "../../../models/news";
 
 const socialClass =
   "flex size-9 items-center justify-center rounded-full border border-line bg-surface text-body no-underline transition-colors hover:border-brand hover:text-brand";
@@ -45,7 +45,13 @@ const NewsDraft = ({
   // Drafts are private, so they load in the browser with the stored token;
   // public/_redirects serves this one shell for every draft URL.
   const [currentNewsDraft, setCurrentNewsDraft] = useState<News | undefined>();
-  const [draftLoading, setDraftLoading] = useState(true);
+  // The slug whose request has finished; anything else is still loading.
+  const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
+  const slugParam =
+    router.isReady && typeof router.query.slug === "string"
+      ? router.query.slug
+      : null;
+  const draftLoading = slugParam === null || loadedSlug !== slugParam;
   const newsDraftLoading = newsDraftStoreLoading || draftLoading;
 
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -61,6 +67,13 @@ const NewsDraft = ({
     ? { href: "/users/news/agreements", label: "Persetujuan Berita" }
     : { href: "/users/news/drafts", label: "Antrian Berita" };
 
+  // Latest user for the ready check below, without re-running it on every
+  // user change (loadUser replaces `user`, which would refire loadUser).
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
   useEffect(() => {
     if (!router.isReady) return;
 
@@ -69,12 +82,12 @@ const NewsDraft = ({
       loadUser();
     }
 
-    if (!user && !token) {
-      router.push("/signin");
+    if (!userRef.current && !token) {
+      Router.push("/signin");
     }
 
     setActiveLink("");
-  }, [router.isReady]); // Only depend on router.isReady, not user or loadUser
+  }, [router.isReady, loadUser, setActiveLink]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -84,7 +97,6 @@ const NewsDraft = ({
     if (!token || typeof slug !== "string") return;
 
     let cancelled = false;
-    setDraftLoading(true);
     request
       .get<{ data: News }>(`/api/newsDrafts/${encodeURIComponent(slug)}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -95,13 +107,13 @@ const NewsDraft = ({
       .catch((e) => {
         if (cancelled) return;
         if (e?.response?.status === 401) {
-          router.push("/signin");
+          Router.push("/signin");
           return;
         }
         setCurrentNewsDraft(undefined);
       })
       .finally(() => {
-        if (!cancelled) setDraftLoading(false);
+        if (!cancelled) setLoadedSlug(slug);
       });
 
     return () => {
@@ -250,15 +262,13 @@ const NewsDraft = ({
                           </Link>
                         )}{" "}
                         di{" "}
-                        {currentNewsDraft &&
-                          currentNewsDraft.category &&
-                          (currentNewsDraft.category.id ||
-                            currentNewsDraft.category._id) && (
+                        {(newsCategoryOf(currentNewsDraft)?.id ||
+                          newsCategoryOf(currentNewsDraft)?._id) && (
                             <Link
-                              href={`/newsCategories/${currentNewsDraft.category.id || currentNewsDraft.category._id}`}
+                              href={`/newsCategories/${newsCategoryOf(currentNewsDraft)?.id || newsCategoryOf(currentNewsDraft)?._id}`}
                               className="font-semibold text-brand no-underline hover:underline"
                             >
-                              {currentNewsDraft.category.name}
+                              {newsCategoryOf(currentNewsDraft)?.name}
                             </Link>
                           )}
                       </span>
@@ -311,10 +321,7 @@ const NewsDraft = ({
                         Tags :
                       </h2>
                       <div className="flex flex-wrap gap-2">
-                        {currentNewsDraft &&
-                          currentNewsDraft.tags &&
-                          currentNewsDraft.tags.length > 0 &&
-                          currentNewsDraft.tags.map((tag) => (
+                        {newsTagsOf(currentNewsDraft).map((tag) => (
                             <Link
                               key={tag.id || tag._id}
                               href={`/newsTags/${tag.slug}`}

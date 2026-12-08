@@ -23,12 +23,12 @@ export const getNewsCategories = () => async (dispatch: Dispatch) => {
     async () => {
       setLoading();
 
-      let config = {
+      const config = {
         method: "get",
         url: `/api/newsCategories`,
       };
       try {
-        let response = await request(config);
+        const response = await request(config);
 
         dispatch({
           type: GET_ALL_NEWS_CATEGORIES,
@@ -38,7 +38,7 @@ export const getNewsCategories = () => async (dispatch: Dispatch) => {
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_CATEGORIES_ERROR,
             payload: error?.response?.data?.message,
@@ -67,9 +67,9 @@ export const createNewsCategory =
           setAuthToken(token);
         }
 
-        let data = formData;
+        const data = formData;
 
-        let config = {
+        const config = {
           method: "post",
           url: "/api/newsCategories",
           data: data,
@@ -86,7 +86,7 @@ export const createNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,
@@ -140,7 +140,7 @@ export const updateNewsCategory =
           setAuthToken(token);
         }
 
-        let config = {
+        const config = {
           method: "put",
           url: `/api/newsCategories/${id}`,
           data: formData,
@@ -157,7 +157,7 @@ export const updateNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,
@@ -186,7 +186,7 @@ export const deleteNewsCategory =
           setAuthToken(token);
         }
 
-        let config = {
+        const config = {
           method: "delete",
           url: `/api/newsCategories/${id}`,
         };
@@ -202,7 +202,7 @@ export const deleteNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,

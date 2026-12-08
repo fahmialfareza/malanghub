@@ -6,7 +6,6 @@ import { setActiveLink } from "../redux/actions/layoutActions";
 import {
   Breadcrumbs,
   Container,
-  buttonClass,
   cardClass,
   cx,
 } from "@malanghub/ui";
@@ -51,7 +50,7 @@ const sections = [
 function Privacy({ setActiveLink }: PrivacyProps) {
   useEffect(() => {
     setActiveLink("");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

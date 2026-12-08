@@ -38,14 +38,9 @@ interface HeaderProps {
   setTheme: (theme: string) => void;
 }
 
-// @ts-ignore
-Router.onRouteChangeStart = (url: string) => {
-  NProgress.start();
-};
-// @ts-ignore
-Router.onRouteChangeComplete = () => NProgress.done();
-// @ts-ignore
-Router.onRouteChangeError = () => NProgress.done();
+Router.events.on("routeChangeStart", () => NProgress.start());
+Router.events.on("routeChangeComplete", () => NProgress.done());
+Router.events.on("routeChangeError", () => NProgress.done());
 
 const navLinkClass = (active: boolean) =>
   cx(
@@ -60,7 +55,7 @@ const iconButtonClass =
 
 const Header = ({
   newsCategory: { newsCategories, loading: newsCategoryLoading },
-  user: { user, isAuthenticated, loading: userLoading },
+  user: { user, loading: userLoading },
   layout: { activeLink },
   getNewsCategories,
   loadUser,
@@ -80,14 +75,7 @@ const Header = ({
     if (token) {
       loadUser();
     }
-  }, []);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (isAuthenticated && token) {
-      loadUser();
-    }
-  }, [isAuthenticated]);
+  }, [getNewsCategories, loadUser]);
 
   useEffect(() => {
     const closeMenu = () => setMenuOpen(false);
@@ -354,5 +342,4 @@ const mapActionToProps = {
   setTheme,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(Header);

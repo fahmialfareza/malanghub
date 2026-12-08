@@ -23,26 +23,30 @@ const EditCategory = ({
   setAlert,
 }: EditCategoryProps) => {
   const [name, setName] = useState(currentNewsCategory?.name);
+  const [prevCategory, setPrevCategory] = useState(currentNewsCategory);
 
-  useEffect(() => {
+  // Refill the field when another category is selected.
+  if (currentNewsCategory !== prevCategory) {
+    setPrevCategory(currentNewsCategory);
     setName(currentNewsCategory?.name);
-  }, [currentNewsCategory]);
+  }
 
   useEffect(() => {
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
 
-    if (name && currentNewsCategory) {
+    const id = currentNewsCategory?.id || currentNewsCategory?._id;
+    if (name && id) {
       updateNewsCategory(
         {
           name,
         },
-        currentNewsCategory?.id || currentNewsCategory?._id
+        id
       );
     }
 
@@ -91,5 +95,4 @@ const mapActionToProps = {
   setAlert,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(EditCategory);

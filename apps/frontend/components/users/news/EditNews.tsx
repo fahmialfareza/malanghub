@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useState } from "react";
 import { connect } from "react-redux";
 import { Editor } from "@tinymce/tinymce-react";
 import {
@@ -40,16 +40,19 @@ const EditNews = ({
   const [content, setContent] = useState("");
   const [message, setMessage] = useState("");
   const [approved, setApproved] = useState(false);
+  const [prevDraft, setPrevDraft] = useState<typeof currentNewsDraft>(null);
 
-  useEffect(() => {
+  // Refill the form when another draft is selected.
+  if (currentNewsDraft !== prevDraft) {
+    setPrevDraft(currentNewsDraft);
     if (currentNewsDraft) {
       setTitle(currentNewsDraft.title);
       setContent(currentNewsDraft.content);
     }
-  }, [currentNewsDraft]);
+  }
 
   const handleApproved = (event: ChangeEvent<HTMLInputElement>) => {
-    let trueFalse = event.target.checked;
+    const trueFalse = event.target.checked;
 
     setApproved(trueFalse);
   };

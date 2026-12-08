@@ -27,7 +27,7 @@ const AllNewsListing = ({
 
   useEffect(() => {
     setActiveLink("news");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

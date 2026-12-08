@@ -2,6 +2,8 @@ import { GetStaticPropsContext } from "next";
 import { fetchJson, fetchNewsPage, pageCountOf } from "../../utils/pagination";
 import { fetchAllNews } from "../../utils/apiList";
 import { userNewsPath } from "../../components/users/UserProfile";
+import { NewsWithPagination } from "../../models/news";
+import { UserProfile } from "../../models/user";
 
 export { default } from "../../components/users/UserProfile";
 
@@ -24,10 +26,10 @@ export async function getStaticProps({
 }: GetStaticPropsContext<{ id: string }>) {
   const id = params!.id;
   const [trendingNewsJson, userJson, list] = await Promise.all([
-    fetchJson(
+    fetchJson<NewsWithPagination>(
       `${process.env.API_ADDRESS}/api/news?page=1&sort=-views&limit=4&user=${id}&excerpt=1`,
     ),
-    fetchJson(`${process.env.API_ADDRESS}/api/users/${id}`),
+    fetchJson<{ data: UserProfile }>(`${process.env.API_ADDRESS}/api/users/${id}`),
     fetchNewsPage(userNewsPath(id)(1)),
   ]);
 

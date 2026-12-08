@@ -1,4 +1,3 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   GET_ALL_NEWS_DRAFTS,
   GET_MY_DRAFTS,
@@ -11,6 +10,7 @@ import {
   NEWS_DRAFTS_CLEAR_ERROR,
 } from "../actions/types";
 import { NewsDraftReducerState } from "../types";
+import { News } from "../../models/news";
 
 const initialState: NewsDraftReducerState = {
   allNewsDrafts: [],
@@ -20,7 +20,21 @@ const initialState: NewsDraftReducerState = {
   error: null,
 };
 
-const newsDraftReducer = (state = initialState, action: PayloadAction<any>) => {
+type NewsDraftAction =
+  | { type: typeof GET_ALL_NEWS_DRAFTS | typeof GET_MY_DRAFTS; payload: News[] }
+  | {
+      type:
+        | typeof ADD_NEWS_DRAFT
+        | typeof UPDATE_NEWS_DRAFT
+        | typeof UPDATE_NEWS_DRAFT_APPROVED;
+      payload: News;
+    }
+  | { type: typeof SELECT_NEWS_DRAFT; payload: News | null }
+  | { type: typeof DELETE_NEWS_DRAFT; payload: string }
+  | { type: typeof NEWS_DRAFTS_ERROR; payload: string | null }
+  | { type: typeof NEWS_DRAFTS_CLEAR_ERROR };
+
+const newsDraftReducer = (state = initialState, action: NewsDraftAction) => {
   switch (action.type) {
     case GET_ALL_NEWS_DRAFTS:
       return {

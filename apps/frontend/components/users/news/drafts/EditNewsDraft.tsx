@@ -25,6 +25,7 @@ import {
 } from "../../../../redux/types";
 import { RootState } from "../../../../redux/store";
 import { CreateUpdateNewsDraft } from "../../../../redux/actions/types/newsDraft";
+import { newsCategoryIdOf, newsTagIdsOf } from "../../../../models/news";
 
 interface EditNewsDraftProps {
   open: boolean;
@@ -34,14 +35,17 @@ interface EditNewsDraftProps {
   newsTag: NewsTagReducerState;
   getNewsTags: () => void;
   clearNewsTags: () => void;
-  updateNewsDraft: (formData: CreateUpdateNewsDraft, id: string) => void;
+  updateNewsDraft: (
+    formData: CreateUpdateNewsDraft,
+    id: string
+  ) => Promise<boolean>;
   setAlert: (message: string, type: string) => void;
 }
 
 const EditNewsDraft = ({
   open,
   onClose,
-  newsDraft: { myNewsDrafts, currentNewsDraft, error },
+  newsDraft: { currentNewsDraft, error },
   newsCategory: { newsCategories },
   newsTag: { newsTags },
   getNewsTags,
@@ -52,54 +56,45 @@ const EditNewsDraft = ({
   const { theme } = useTheme();
   const [title, setTitle] = useState(currentNewsDraft?.title);
   const [category, setCategory] = useState(
-    currentNewsDraft?.category as string
+    newsCategoryIdOf(currentNewsDraft)
   );
   const [mainImage, setMainImage] = useState<File>();
   const [mainImageName, setMainImageName] = useState("");
   const [content, setContent] = useState(currentNewsDraft?.content);
-  const [tags, setTags] = useState<string[]>([]);
-  const [submitTrigger, setSubmitTrigger] = useState(false);
-  const [oldMyNewsDrafts, setOldMyNewsDrafts] = useState(myNewsDrafts);
+  const [tags, setTags] = useState<string[]>(newsTagIdsOf(currentNewsDraft));
+  // undefined until the first render, so the form is filled on mount too.
+  const [prevDraft, setPrevDraft] = useState<
+    typeof currentNewsDraft | undefined
+  >(undefined);
 
-  useEffect(() => {
-    getNewsTags();
-  }, []);
-
-  useEffect(() => {
+  // Refill the form when another draft is selected.
+  if (currentNewsDraft !== prevDraft) {
+    setPrevDraft(currentNewsDraft);
     setTitle(currentNewsDraft?.title);
-    setCategory(currentNewsDraft?.category as string);
+    setCategory(newsCategoryIdOf(currentNewsDraft));
     setContent(currentNewsDraft?.content);
     setMainImageName("");
     setMainImage(undefined);
-    if (currentNewsDraft?.tags && currentNewsDraft?.tags?.length > 0) {
-      const selectedTags = currentNewsDraft?.tags;
-      setTags(selectedTags as string[]);
-    }
+    // The API sends the draft's tags populated; the checkboxes and the save
+    // request work with ids. Always reset, so a draft without tags doesn't
+    // keep the previous draft's.
+    setTags(newsTagIdsOf(currentNewsDraft));
+  }
 
+  useEffect(() => {
     clearNewsTags();
     getNewsTags();
-  }, [currentNewsDraft]);
+  }, [currentNewsDraft, clearNewsTags, getNewsTags]);
 
   useEffect(() => {
     if (error) {
       setAlert(error, "danger");
     }
-
-    if (oldMyNewsDrafts !== myNewsDrafts) {
-      if (submitTrigger && !error) {
-        setAlert("Berita Anda berhasil di update!", "success");
-
-        setSubmitTrigger(false);
-        setOldMyNewsDrafts(myNewsDrafts);
-
-        onClose();
-      }
-    }
-  }, [myNewsDrafts, error]);
+  }, [error, setAlert]);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
-    let trueFalse = event.target.checked;
-    let value = event.target.id.slice(0, 24);
+    const trueFalse = event.target.checked;
+    const value = event.target.id.slice(0, 24);
 
     if (trueFalse && value) {
       setTags([...tags, value]);
@@ -108,11 +103,11 @@ const EditNewsDraft = ({
     }
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
     if (title && category && content && tags.length > 0) {
-      let data: CreateUpdateNewsDraft = {
+      const data: CreateUpdateNewsDraft = {
         title,
         category,
         mainImage,
@@ -124,10 +119,16 @@ const EditNewsDraft = ({
       if (mainImageName) data.mainImageName = mainImageName;
 
       if (data && currentNewsDraft) {
-        updateNewsDraft(data, currentNewsDraft.id || currentNewsDraft._id);
-      }
+        const updated = await updateNewsDraft(
+          data,
+          currentNewsDraft.id || currentNewsDraft._id
+        );
 
-      setSubmitTrigger(true);
+        if (updated) {
+          setAlert("Berita Anda berhasil di update!", "success");
+          onClose();
+        }
+      }
     } else {
       setAlert("Anda harus mengisi semua form yang diwajibkan (*)", "danger");
     }
@@ -271,5 +272,4 @@ const mapActionToProps = {
   setAlert,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(EditNewsDraft);

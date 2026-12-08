@@ -1,4 +1,3 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   GET_RELATED_NEWS,
   GET_MY_NEWS,
@@ -8,6 +7,7 @@ import {
   SET_LOADING,
 } from "../actions/types";
 import { NewsReducerState } from "../types";
+import { News } from "../../models/news";
 
 const initialState: NewsReducerState = {
   relatedNews: [],
@@ -17,7 +17,13 @@ const initialState: NewsReducerState = {
   error: null,
 };
 
-const newsReducer = (state = initialState, action: PayloadAction<any>) => {
+type NewsAction =
+  | { type: typeof GET_RELATED_NEWS | typeof GET_MY_NEWS; payload: News[] }
+  | { type: typeof GET_ONE_NEWS; payload: News | null }
+  | { type: typeof NEWS_ERROR; payload: string | null }
+  | { type: typeof NEWS_CLEAR_ERROR | typeof SET_LOADING };
+
+const newsReducer = (state = initialState, action: NewsAction) => {
   switch (action.type) {
     case GET_RELATED_NEWS:
       return {

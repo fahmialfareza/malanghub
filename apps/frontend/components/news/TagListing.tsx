@@ -31,7 +31,7 @@ const TagListing = ({
 
   useEffect(() => {
     setActiveLink("news");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

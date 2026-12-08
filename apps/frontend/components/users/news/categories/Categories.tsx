@@ -34,7 +34,7 @@ const Categories = ({
 
   useEffect(() => {
     getNewsCategories();
-  }, []);
+  }, [getNewsCategories]);
 
   return (
     <>
@@ -109,5 +109,4 @@ const mapStateToProps = (state: RootState) => ({
 
 const mapActionToProps = { getNewsCategories };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(Categories);

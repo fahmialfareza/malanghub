@@ -1,17 +1,14 @@
 import Link from "next/link";
-import { connect } from "react-redux";
 import Moment from "react-moment";
 import { buttonClass } from "@malanghub/ui";
-import { getMyNews } from "../../../redux/actions/newsActions";
 import { News } from "../../../models/news";
 
 interface NewsTableItemProps {
   news: News;
   index: number;
-  getMyNews: () => void;
 }
 
-const NewsTableItem = ({ news, index, getMyNews }: NewsTableItemProps) => {
+const NewsTableItem = ({ news, index }: NewsTableItemProps) => {
   return (
     <tr>
       <td className="text-muted hidden 2xl:table-cell">{index + 1}</td>
@@ -36,4 +33,4 @@ const NewsTableItem = ({ news, index, getMyNews }: NewsTableItemProps) => {
   );
 };
 
-export default connect(null, { getMyNews })(NewsTableItem);
+export default NewsTableItem;

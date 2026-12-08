@@ -5,14 +5,13 @@ import { setAlert } from "../../redux/actions/layoutActions";
 import { RootState } from "../../redux/store";
 import { UserReducerState } from "../../redux/types";
 import { UpdateProfileRequest } from "../../redux/actions/types/user";
-import { User } from "../../models/user";
 import { Button, FileInput, Input, Modal, Textarea } from "@malanghub/ui";
 
 interface EditProfileModalProps {
   open: boolean;
   onClose: () => void;
   user: UserReducerState;
-  updateProfile: (formData: UpdateProfileRequest) => void;
+  updateProfile: (formData: UpdateProfileRequest) => Promise<boolean>;
   setAlert: (message: string, type: string) => void;
 }
 
@@ -33,10 +32,13 @@ const EditProfileModal = ({
   const [twitter, setTwitter] = useState(user?.twitter);
   const [tiktok, setTiktok] = useState(user?.tiktok);
   const [linkedin, setLinkedin] = useState(user?.linkedin);
-  const [oldUser, setOldUser] = useState<User>();
   const [loading, setLoading] = useState(false);
+  // undefined until the first render, so the form is filled on mount too.
+  const [prevUser, setPrevUser] = useState<typeof user | undefined>(undefined);
 
-  useEffect(() => {
+  // Fill the fields that are still empty once the user is loaded.
+  if (user !== prevUser) {
+    setPrevUser(user);
     if (user) {
       if (!name) setName(user.name);
       if (!motto) setMotto(user.motto);
@@ -46,74 +48,20 @@ const EditProfileModal = ({
       if (!twitter) setTwitter(user.twitter);
       if (!tiktok) setTiktok(user.tiktok);
       if (!linkedin) setLinkedin(user.linkedin);
-
-      if (oldUser) {
-        if (oldUser.name === undefined) {
-          setOldUser({
-            name,
-            motto,
-            bio,
-            instagram,
-            facebook,
-            twitter,
-            tiktok,
-            linkedin,
-            photo: user.photo,
-            _id: user._id,
-            email: user.email,
-            role: user.role,
-            id: user.id,
-          });
-        }
-
-        if (oldUser.name !== undefined) {
-          if (
-            oldUser.name !== user.name ||
-            oldUser.motto !== user.motto ||
-            oldUser.bio !== user.bio ||
-            oldUser.instagram !== user.instagram ||
-            oldUser.facebook !== user.facebook ||
-            oldUser.twitter !== user.twitter ||
-            oldUser.tiktok !== user.tiktok ||
-            oldUser.linkedin !== user.linkedin ||
-            oldUser.photo !== user.photo
-          ) {
-            setPhoto(undefined);
-            setPhotoName("");
-            setLoading(false);
-
-            setOldUser({
-              name: user.name,
-              motto: user.motto,
-              bio: user.bio,
-              instagram: user.instagram,
-              facebook: user.facebook,
-              twitter: user.twitter,
-              tiktok: user.tiktok,
-              linkedin: user.linkedin,
-              photo: user.photo,
-              _id: user._id,
-              email: user.email,
-              role: user.role,
-              id: user.id,
-            });
-            hideModal();
-          }
-        }
-      }
     }
+  }
 
+  useEffect(() => {
     if (error) {
       setAlert(error, "danger");
-      setLoading(false);
     }
-  }, [user, error]);
+  }, [error, setAlert]);
 
   const hideModal = () => {
     onClose();
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
 
@@ -130,7 +78,14 @@ const EditProfileModal = ({
       linkedin,
     };
 
-    updateProfile(data);
+    const updated = await updateProfile(data);
+    setLoading(false);
+
+    if (updated) {
+      setPhoto(undefined);
+      setPhotoName("");
+      hideModal();
+    }
   };
 
   return (
