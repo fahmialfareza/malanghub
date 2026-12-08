@@ -25,6 +25,7 @@ import {
 } from "../../../../redux/types";
 import { RootState } from "../../../../redux/store";
 import { CreateUpdateNewsDraft } from "../../../../redux/actions/types/newsDraft";
+import { newsCategoryIdOf, newsTagIdsOf } from "../../../../models/news";
 
 interface EditNewsDraftProps {
   open: boolean;
@@ -55,12 +56,12 @@ const EditNewsDraft = ({
   const { theme } = useTheme();
   const [title, setTitle] = useState(currentNewsDraft?.title);
   const [category, setCategory] = useState(
-    currentNewsDraft?.category as string
+    newsCategoryIdOf(currentNewsDraft)
   );
   const [mainImage, setMainImage] = useState<File>();
   const [mainImageName, setMainImageName] = useState("");
   const [content, setContent] = useState(currentNewsDraft?.content);
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>(newsTagIdsOf(currentNewsDraft));
   // undefined until the first render, so the form is filled on mount too.
   const [prevDraft, setPrevDraft] = useState<
     typeof currentNewsDraft | undefined
@@ -70,13 +71,14 @@ const EditNewsDraft = ({
   if (currentNewsDraft !== prevDraft) {
     setPrevDraft(currentNewsDraft);
     setTitle(currentNewsDraft?.title);
-    setCategory(currentNewsDraft?.category as string);
+    setCategory(newsCategoryIdOf(currentNewsDraft));
     setContent(currentNewsDraft?.content);
     setMainImageName("");
     setMainImage(undefined);
-    if (currentNewsDraft?.tags && currentNewsDraft?.tags?.length > 0) {
-      setTags(currentNewsDraft.tags as string[]);
-    }
+    // The API sends the draft's tags populated; the checkboxes and the save
+    // request work with ids. Always reset, so a draft without tags doesn't
+    // keep the previous draft's.
+    setTags(newsTagIdsOf(currentNewsDraft));
   }
 
   useEffect(() => {
