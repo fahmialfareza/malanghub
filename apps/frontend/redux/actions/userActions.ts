@@ -55,7 +55,7 @@ export const loadUser =
 
 const fetchUser = (dispatch: Dispatch) =>
   Sentry.startSpan({ name: "userActions.loadUser" }, async () => {
-    setLoading();
+    dispatch(setLoading());
 
     const token = localStorage.getItem("token");
     if (token) {
@@ -73,13 +73,12 @@ const fetchUser = (dispatch: Dispatch) =>
       Sentry.captureException(e);
       localStorage.removeItem("token");
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<unknown>>;
-        dispatch({
-          type: USER_AUTH_ERROR,
-          payload: error.response?.data.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_AUTH_ERROR,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({
@@ -99,7 +98,7 @@ export const getUserProfile =
 
 export const getUser = (id: string) => async (dispatch: Dispatch) => {
   Sentry.startSpan({ name: "userActions.getUser" }, async () => {
-    setLoading();
+    dispatch(setLoading());
 
     const config = {
       method: "get",
@@ -116,13 +115,12 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
     } catch (e) {
       Sentry.captureException(e);
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<unknown>>;
-        dispatch({
-          type: USER_GET_PROFILE_ERROR,
-          payload: error?.response?.data?.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_GET_PROFILE_ERROR,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({
@@ -137,7 +135,7 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
 export const updateProfile =
   (formData: UpdateProfileRequest) => async (dispatch: Dispatch) => {
     return Sentry.startSpan({ name: "userActions.updateProfile" }, async (): Promise<boolean> => {
-      setLoading();
+      dispatch(setLoading());
 
       const token = localStorage.getItem("token");
       if (token) {
@@ -174,13 +172,12 @@ export const updateProfile =
       } catch (e) {
         Sentry.captureException(e);
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<unknown>>;
-          dispatch({
-            type: USER_UPDATE_PROFILE_ERRORS,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_UPDATE_PROFILE_ERRORS,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -197,7 +194,7 @@ export const updateProfile =
 export const signUp =
   (formData: SignUpRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signUp" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -221,13 +218,12 @@ export const signUp =
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<unknown>>;
-          dispatch({
-            type: USER_SIGNUP_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNUP_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -242,7 +238,7 @@ export const signUp =
 export const signIn =
   (formData: SignInRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signIn" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -266,13 +262,12 @@ export const signIn =
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<unknown>>;
-          dispatch({
-            type: USER_SIGNIN_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNIN_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -287,7 +282,7 @@ export const signIn =
 export const googleLogin =
   (formData: GoogleLoginRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.googleLogin" }, async () => {
-      setLoading();
+      dispatch(setLoading());
 
       const config = {
         method: "post",
@@ -311,13 +306,12 @@ export const googleLogin =
         Sentry.captureException(e);
         localStorage.removeItem("token");
 
-        if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<unknown>>;
-          dispatch({
-            type: USER_SIGNIN_FAIL,
-            payload: error?.response?.data?.message,
-          });
-        }
+        const error =
+          e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+        dispatch({
+          type: USER_SIGNIN_FAIL,
+          payload: error?.response?.data?.message,
+        });
 
         setTimeout(() => {
           dispatch({
@@ -341,13 +335,12 @@ export const logout = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
       localStorage.removeItem("token");
 
-      if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<unknown>>;
-        dispatch({
-          type: USER_SIGNIN_FAIL,
-          payload: error?.response?.data?.message,
-        });
-      }
+      const error =
+        e instanceof AxiosError ? (e as AxiosError<Response<unknown>>) : null;
+      dispatch({
+        type: USER_SIGNIN_FAIL,
+        payload: error?.response?.data?.message,
+      });
 
       setTimeout(() => {
         dispatch({
