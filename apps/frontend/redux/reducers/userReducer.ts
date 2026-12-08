@@ -1,4 +1,3 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   USER_SIGNUP_SUCCESS,
   USER_SIGNUP_FAIL,
@@ -15,6 +14,7 @@ import {
   SET_LOADING,
 } from "../actions/types";
 import { UserReducerState } from "../types";
+import { UserProfile } from "../../models/user";
 
 const initialState: UserReducerState = {
   isAuthenticated: false,
@@ -25,7 +25,31 @@ const initialState: UserReducerState = {
   token: null,
 };
 
-const userReducer = (state = initialState, action: PayloadAction<any>) => {
+type UserAction =
+  | {
+      type:
+        | typeof USER_LOADED
+        | typeof USER_GET_PROFILE
+        | typeof USER_UPDATE_PROFILE;
+      payload: UserProfile | null;
+    }
+  | {
+      type: typeof USER_SIGNUP_SUCCESS | typeof USER_SIGNIN_SUCCESS;
+      payload: { token: string };
+    }
+  | {
+      type:
+        | typeof USER_UPDATE_PROFILE_ERRORS
+        | typeof USER_GET_PROFILE_ERROR
+        | typeof USER_SIGNUP_FAIL
+        | typeof USER_AUTH_ERROR
+        | typeof USER_SIGNIN_FAIL
+        | typeof USER_LOGOUT;
+      payload?: string | null;
+    }
+  | { type: typeof USER_CLEAR_ERRORS | typeof SET_LOADING };
+
+const userReducer = (state = initialState, action: UserAction) => {
   switch (action.type) {
     case USER_LOADED:
       return {
@@ -60,7 +84,7 @@ const userReducer = (state = initialState, action: PayloadAction<any>) => {
       return {
         ...state,
         loading: false,
-        error: action.payload,
+        error: action.payload ?? null,
       };
     case USER_SIGNUP_FAIL:
     case USER_AUTH_ERROR:
@@ -72,7 +96,7 @@ const userReducer = (state = initialState, action: PayloadAction<any>) => {
         isAuthenticated: false,
         loading: false,
         user: null,
-        error: action.payload,
+        error: action.payload ?? null,
       };
     case USER_CLEAR_ERRORS:
       return {

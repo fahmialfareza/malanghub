@@ -6,6 +6,8 @@ import UserProfile, {
   userNewsPath,
 } from "../components/users/UserProfile";
 import { fetchJson, pageCountOf } from "../utils/pagination";
+import { NewsWithPagination } from "../models/news";
+import { UserProfile as UserProfileModel } from "../models/user";
 
 type ProfileProps = Omit<UserProfileData, "user" | "setActiveLink">;
 
@@ -17,11 +19,11 @@ const API_ADDRESS = process.env.NEXT_PUBLIC_API_ADDRESS;
 // browser instead of showing a 404.
 async function loadProfile(id: string): Promise<ProfileProps> {
   const [trendingJson, userJson, listJson] = await Promise.all([
-    fetchJson(
+    fetchJson<NewsWithPagination>(
       `${API_ADDRESS}/api/news?page=1&sort=-views&limit=4&user=${id}&excerpt=1`,
     ),
-    fetchJson(`${API_ADDRESS}/api/users/${id}`),
-    fetchJson(`${API_ADDRESS}${userNewsPath(id)(1)}`),
+    fetchJson<{ data: UserProfileModel }>(`${API_ADDRESS}/api/users/${id}`),
+    fetchJson<NewsWithPagination>(`${API_ADDRESS}${userNewsPath(id)(1)}`),
   ]);
   return {
     userId: id,
@@ -33,26 +35,21 @@ async function loadProfile(id: string): Promise<ProfileProps> {
 }
 
 export default function Custom404() {
-  // undefined: not a profile URL (or not checked yet); null: still loading.
-  const [profile, setProfile] = useState<ProfileProps | null | undefined>();
+  // undefined: not a profile URL, or not loaded yet (see `checked`).
+  const [profile, setProfile] = useState<ProfileProps | undefined>();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
+    // The loading block shows until `checked`, so nothing is set up front.
     const id = USER_PATH.exec(window.location.pathname)?.[1];
-    if (!id) {
-      setChecked(true);
-      return;
-    }
-
-    setProfile(null);
-    loadProfile(id)
+    (id ? loadProfile(id) : Promise.resolve(undefined))
       .then(setProfile)
       .catch(() => setProfile(undefined))
       .finally(() => setChecked(true));
   }, []);
 
   if (profile) return <UserProfile {...profile} />;
-  if (!checked || profile === null) {
+  if (!checked) {
     return (
       <Container className="py-16">
         <LoadingBlock />

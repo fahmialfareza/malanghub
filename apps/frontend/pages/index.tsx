@@ -11,7 +11,7 @@ import {
 import NewsItem from "../components/news/NewsItem";
 import { fetchJson } from "../utils/pagination";
 import { RootState } from "../redux/store";
-import { News } from "../models/news";
+import { News, NewsWithPagination } from "../models/news";
 import { NewsReducerState } from "../redux/types";
 
 interface HomeProps {
@@ -158,8 +158,8 @@ export async function getStaticProps() {
   const configRecentUrl = `${process.env.API_ADDRESS}/api/news?page=1&sort=-created_at&limit=4&excerpt=1`;
 
   const [recentNewsJson, trendingNewsJson] = await Promise.all([
-    fetchJson(configRecentUrl),
-    fetchJson(configTrendingUrl),
+    fetchJson<NewsWithPagination>(configRecentUrl),
+    fetchJson<NewsWithPagination>(configTrendingUrl),
   ]);
 
   return {

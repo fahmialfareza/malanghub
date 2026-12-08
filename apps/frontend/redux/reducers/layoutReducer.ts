@@ -1,11 +1,10 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   SET_THEME,
   SET_ACTIVE_LINK,
   SET_ALERT,
   REMOVE_ALERT,
 } from "../actions/types";
-import { LayoutReducerState } from "../types";
+import { Alert, LayoutReducerState } from "../types";
 
 const initialState: LayoutReducerState = {
   activeLink: "home",
@@ -17,7 +16,12 @@ const initialState: LayoutReducerState = {
       : null,
 };
 
-const layoutReducer = (state = initialState, action: PayloadAction<any>) => {
+type LayoutAction =
+  | { type: typeof SET_THEME | typeof SET_ACTIVE_LINK; payload: string }
+  | { type: typeof SET_ALERT; payload: Alert }
+  | { type: typeof REMOVE_ALERT };
+
+const layoutReducer = (state = initialState, action: LayoutAction) => {
   switch (action.type) {
     case SET_THEME:
       document.documentElement.setAttribute("data-theme", action.payload);

@@ -24,7 +24,7 @@ Guidance for working in the Next.js frontend app.
   - `declaration.d.ts` for global type declarations.
   - `instrumentation-client.ts` for telemetry and logging setup (browser Sentry; there is no server runtime).
   - `next-env.d.ts` for Next.js type definitions.
-  - `next.config.js` for Next.js configuration.
+  - `next.config.mjs` for Next.js configuration.
   - `nodemon.json` for development server configuration.
   - `package.json` for frontend dependencies and scripts.
   - `Readme.md` for frontend-specific documentation.

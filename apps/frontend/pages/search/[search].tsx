@@ -27,11 +27,12 @@ interface SearchNewsProps {
 }
 
 interface SearchState {
+  /** `${search}|${page}` of the request these results answer. */
+  key: string | null;
   trendingNews: News[];
   news: News[];
   page: number;
   pageCount: number;
-  loading: boolean;
 }
 
 const API_ADDRESS = process.env.NEXT_PUBLIC_API_ADDRESS;
@@ -47,14 +48,20 @@ const SearchNews = ({ setActiveLink }: SearchNewsProps) => {
       : "";
   const rawPage = router.isReady ? router.query.page : undefined;
 
-  const [{ trendingNews, news, page, pageCount, loading }, setState] =
-    useState<SearchState>({
-      trendingNews: [],
-      news: [],
-      page: 1,
-      pageCount: 0,
-      loading: true,
-    });
+  const [state, setState] = useState<SearchState>({
+    key: null,
+    trendingNews: [],
+    news: [],
+    page: 1,
+    pageCount: 0,
+  });
+  const requestPage = router.isReady ? parsePage(rawPage) : null;
+  const requestKey = requestPage === null ? null : `${search}|${requestPage}`;
+  // Until the results for the current URL arrive, keep showing the previous
+  // ones under the requested page number.
+  const loading = requestKey === null || state.key !== requestKey;
+  const { trendingNews, news, pageCount } = state;
+  const page = requestPage ?? state.page;
 
   useEffect(() => {
     setActiveLink("news");
@@ -70,7 +77,6 @@ const SearchNews = ({ setActiveLink }: SearchNewsProps) => {
     }
 
     let cancelled = false;
-    setState((prev) => ({ ...prev, page, loading: true }));
 
     // A failing request degrades to an empty section.
     Promise.all([
@@ -85,11 +91,11 @@ const SearchNews = ({ setActiveLink }: SearchNewsProps) => {
     ]).then(([trendingNews, list]) => {
       if (cancelled) return;
       setState({
+        key: `${search}|${page}`,
         trendingNews,
         news: list.data ?? [],
         page,
         pageCount: pageCountOf(list.meta),
-        loading: false,
       });
     });
 

@@ -30,14 +30,14 @@ interface AddNewsProps {
   newsCategory: NewsCategoryReducerState;
   newsTag: NewsTagReducerState;
   getNewsTags: () => void;
-  createNewsDraft: (formData: CreateUpdateNewsDraft) => void;
+  createNewsDraft: (formData: CreateUpdateNewsDraft) => Promise<boolean>;
   setAlert: (message: string, type: string) => void;
 }
 
 const AddNews = ({
   open,
   onClose,
-  newsDraft: { myNewsDrafts, error },
+  newsDraft: { error },
   newsCategory: { newsCategories },
   newsTag: { newsTags },
   getNewsTags,
@@ -51,8 +51,7 @@ const AddNews = ({
   const [mainImageName, setMainImageName] = useState<string>("");
   const [content, setContent] = useState("");
   const [tags, setTags] = useState<string[]>([]);
-  const [submitTrigger, setSubmitTrigger] = useState(false);
-  const [oldMyNewsDrafts, setOldMyNewsDrafts] = useState(myNewsDrafts);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     getNewsTags();
@@ -69,7 +68,7 @@ const AddNews = ({
     }
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
     if (
@@ -80,7 +79,8 @@ const AddNews = ({
       content &&
       tags.length > 0
     ) {
-      createNewsDraft({
+      setSaving(true);
+      const created = await createNewsDraft({
         title,
         category,
         mainImage,
@@ -88,21 +88,9 @@ const AddNews = ({
         content,
         tags: JSON.stringify(tags),
       });
+      setSaving(false);
 
-      setSubmitTrigger(true);
-    } else {
-      setAlert("Anda harus mengisi semua form yang diwajibkan (*)", "danger");
-    }
-  };
-
-  useEffect(() => {
-    if (error) {
-      setAlert(error, "danger");
-      setTags([]);
-    }
-
-    if (oldMyNewsDrafts?.length !== myNewsDrafts?.length) {
-      if (submitTrigger && !error) {
+      if (created) {
         setTitle("");
         setCategory("default");
         setMainImage(undefined);
@@ -112,13 +100,20 @@ const AddNews = ({
 
         setAlert("Berita Anda masuk Antrian Berita!", "success");
 
-        setSubmitTrigger(false);
-        setOldMyNewsDrafts(myNewsDrafts);
-
         onClose();
+      } else {
+        setTags([]);
       }
+    } else {
+      setAlert("Anda harus mengisi semua form yang diwajibkan (*)", "danger");
     }
-  }, [myNewsDrafts, submitTrigger, error]);
+  };
+
+  useEffect(() => {
+    if (error) {
+      setAlert(error, "danger");
+    }
+  }, [error]);
 
   return (
     <Modal
@@ -137,7 +132,7 @@ const AddNews = ({
             form="form-addNewsModal"
             value="Submit"
           >
-            {submitTrigger ? "Menyimpan..." : "Simpan"}
+            {saving ? "Menyimpan..." : "Simpan"}
           </Button>
         </>
       }
@@ -273,5 +268,4 @@ const mapActionToProps = {
   setAlert,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(AddNews);

@@ -40,7 +40,7 @@ export const getNewsTags = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_TAGS_ERROR,
           payload: error?.response?.data?.message,
@@ -83,7 +83,7 @@ export const createNewsTag =
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_TAGS_ERROR,
             payload: error?.response?.data?.message,
@@ -150,7 +150,7 @@ export const updateNewsTag =
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_TAGS_ERROR,
             payload: error?.response?.data?.message,
@@ -191,7 +191,7 @@ export const deleteNewsTag = (id: string) => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_TAGS_ERROR,
           payload: error?.response?.data?.message,

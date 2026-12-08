@@ -38,14 +38,9 @@ interface HeaderProps {
   setTheme: (theme: string) => void;
 }
 
-// @ts-ignore
-Router.onRouteChangeStart = (url: string) => {
-  NProgress.start();
-};
-// @ts-ignore
-Router.onRouteChangeComplete = () => NProgress.done();
-// @ts-ignore
-Router.onRouteChangeError = () => NProgress.done();
+Router.events.on("routeChangeStart", () => NProgress.start());
+Router.events.on("routeChangeComplete", () => NProgress.done());
+Router.events.on("routeChangeError", () => NProgress.done());
 
 const navLinkClass = (active: boolean) =>
   cx(
@@ -354,5 +349,4 @@ const mapActionToProps = {
   setTheme,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(Header);

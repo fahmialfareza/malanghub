@@ -38,7 +38,7 @@ export const getNewsCategories = () => async (dispatch: Dispatch) => {
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: NEWS_CATEGORIES_ERROR,
             payload: error?.response?.data?.message,
@@ -86,7 +86,7 @@ export const createNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,
@@ -157,7 +157,7 @@ export const updateNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,
@@ -202,7 +202,7 @@ export const deleteNewsCategory =
           Sentry.captureException(e);
 
           if (e instanceof AxiosError) {
-            const error = e as AxiosError<Response<any>>;
+            const error = e as AxiosError<Response<unknown>>;
             dispatch({
               type: NEWS_CATEGORIES_ERROR,
               payload: error?.response?.data?.message,

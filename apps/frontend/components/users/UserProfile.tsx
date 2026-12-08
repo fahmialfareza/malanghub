@@ -21,7 +21,7 @@ import assetsPath from "../layouts/Assets";
 import { NewsPagination } from "../news/NewsCard";
 import ListingSeo from "../seo/ListingSeo";
 import { RootState } from "../../redux/store";
-import { News } from "../../models/news";
+import { News, newsCategoryOf } from "../../models/news";
 import { UserProfile } from "../../models/user";
 import { UserReducerState } from "../../redux/types";
 import { usePagedNews } from "../../utils/usePagedNews";
@@ -266,7 +266,7 @@ const GetUserProfile = ({
                     >
                       <div className="min-w-0 flex-1">
                         <span className={badgeClass("brand", "mb-2")}>
-                          {news && news.category.name}
+                          {newsCategoryOf(news)?.name}
                         </span>
                         <Link
                           href={`/news/${news.slug}`}
@@ -291,16 +291,16 @@ const GetUserProfile = ({
                             </span>
                           )}{" "}
                           di{" "}
-                          {news.category && news.category.slug ? (
+                          {newsCategoryOf(news)?.slug ? (
                             <Link
-                              href={`/newsCategories/${news.category.slug}`}
+                              href={`/newsCategories/${newsCategoryOf(news)?.slug}`}
                               className="font-semibold text-fg no-underline hover:text-brand"
                             >
-                              {news.category.name ?? "Kategori"}
+                              {newsCategoryOf(news)?.name ?? "Kategori"}
                             </Link>
                           ) : (
                             <span className="font-semibold text-fg">
-                              {news.category?.name ?? "Kategori"}
+                              {newsCategoryOf(news)?.name ?? "Kategori"}
                             </span>
                           )}
                         </div>
@@ -386,10 +386,10 @@ const GetUserProfile = ({
                               )}{" "}
                               di{" "}
                               <Link
-                                href={`/newsCategories/${news.category.slug}`}
+                                href={`/newsCategories/${newsCategoryOf(news)?.slug}`}
                                 className="font-semibold text-body no-underline hover:text-brand"
                               >
-                                {news.category.name}
+                                {newsCategoryOf(news)?.name}
                               </Link>
                             </div>
                             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">

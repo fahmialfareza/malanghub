@@ -1,4 +1,4 @@
-const { withSentryConfig } = require("@sentry/nextjs/config");
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Static export served as plain files by Cloudflare Pages (no Worker).
 // Headers and rewrites live in public/_headers and public/_redirects; the
@@ -47,4 +47,4 @@ const sentryWrappedConfig = withSentryConfig(baseConfig, {
   },
 });
 
-module.exports = sentryWrappedConfig;
+export default sentryWrappedConfig;

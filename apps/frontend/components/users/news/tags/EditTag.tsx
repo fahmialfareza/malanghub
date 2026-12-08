@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from "react";
+import { useState, FormEvent } from "react";
 import { connect } from "react-redux";
 import { Button, Input, Modal } from "@malanghub/ui";
 import { updateNewsTag } from "../../../../redux/actions/newsTagActions";
@@ -23,10 +23,13 @@ const EditTag = ({
   setAlert,
 }: EditTagProps) => {
   const [name, setName] = useState(currentNewsTag?.name);
+  const [prevTag, setPrevTag] = useState(currentNewsTag);
 
-  useEffect(() => {
+  // Refill the field when another tag is selected.
+  if (currentNewsTag !== prevTag) {
+    setPrevTag(currentNewsTag);
     setName(currentNewsTag?.name);
-  }, [currentNewsTag]);
+  }
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -84,5 +87,4 @@ const mapStateToProps = (state: RootState) => ({
   newsTag: state.newsTag,
 });
 
-// @ts-ignore
 export default connect(mapStateToProps, { updateNewsTag, setAlert })(EditTag);

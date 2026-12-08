@@ -1,4 +1,3 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   GET_ALL_NEWS_CATEGORIES,
   ADD_NEWS_CATEGORY,
@@ -10,6 +9,7 @@ import {
   SET_LOADING,
 } from "../actions/types";
 import { NewsCategoryReducerState } from "../types";
+import { NewsCategory, NewsCategoryFull } from "../../models/news";
 
 const initialState: NewsCategoryReducerState = {
   newsCategories: [],
@@ -18,9 +18,20 @@ const initialState: NewsCategoryReducerState = {
   error: null,
 };
 
+type NewsCategoryAction =
+  | { type: typeof GET_ALL_NEWS_CATEGORIES; payload: NewsCategoryFull[] }
+  | {
+      type: typeof ADD_NEWS_CATEGORY | typeof UPDATE_NEWS_CATEGORY;
+      payload: NewsCategoryFull;
+    }
+  | { type: typeof SELECT_NEWS_CATEGORY; payload: NewsCategory | null }
+  | { type: typeof DELETE_NEWS_CATEGORY; payload: string }
+  | { type: typeof NEWS_CATEGORIES_ERROR; payload: string | null }
+  | { type: typeof NEWS_CATEGORIES_CLEAR_ERROR | typeof SET_LOADING };
+
 const newsCategoryReducer = (
   state = initialState,
-  action: PayloadAction<any>
+  action: NewsCategoryAction
 ) => {
   switch (action.type) {
     case GET_ALL_NEWS_CATEGORIES: {

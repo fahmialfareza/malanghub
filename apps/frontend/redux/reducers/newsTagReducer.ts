@@ -1,4 +1,3 @@
-import { PayloadAction } from "@reduxjs/toolkit";
 import {
   GET_ALL_NEWS_TAGS,
   ADD_NEWS_TAG,
@@ -11,6 +10,7 @@ import {
   SET_LOADING,
 } from "../actions/types";
 import { NewsTagReducerState } from "../types";
+import { NewsTag } from "../../models/news";
 
 const initialState: NewsTagReducerState = {
   newsTags: [],
@@ -26,7 +26,20 @@ const initialState: NewsTagReducerState = {
   error: null,
 };
 
-const newsTagReducer = (state = initialState, action: PayloadAction<any>) => {
+type NewsTagAction =
+  | { type: typeof GET_ALL_NEWS_TAGS; payload: NewsTag[] }
+  | { type: typeof ADD_NEWS_TAG | typeof UPDATE_NEWS_TAG; payload: NewsTag }
+  | { type: typeof SELECT_NEWS_TAG; payload: NewsTag | null }
+  | { type: typeof DELETE_NEWS_TAG; payload: string }
+  | { type: typeof NEWS_TAGS_ERROR; payload: string | null }
+  | {
+      type:
+        | typeof CLEAR_ALL_NEWS_TAGS
+        | typeof NEWS_TAGS_CLEAR_ERROR
+        | typeof SET_LOADING;
+    };
+
+const newsTagReducer = (state = initialState, action: NewsTagAction) => {
   switch (action.type) {
     case GET_ALL_NEWS_TAGS: {
       return {
@@ -66,7 +79,7 @@ const newsTagReducer = (state = initialState, action: PayloadAction<any>) => {
     case CLEAR_ALL_NEWS_TAGS:
       return {
         ...state,
-        newsTags: null,
+        newsTags: [],
       };
     case NEWS_TAGS_ERROR:
       return {

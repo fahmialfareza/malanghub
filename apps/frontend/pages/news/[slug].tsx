@@ -27,7 +27,14 @@ import {
 import { RootState } from "../../redux/store";
 import { GetStaticPropsContext } from "next";
 import { UserReducerState } from "../../redux/types";
-import { News, NewsCategory, NewsTag } from "../../models/news";
+import {
+  News,
+  NewsCategory,
+  NewsTag,
+  NewsWithPagination,
+  newsCategoryOf,
+  newsTagsOf,
+} from "../../models/news";
 import { User } from "../../models/user";
 
 const shareButtonClass =
@@ -127,14 +134,13 @@ const SingleNews = ({
         {currentNews?.user?.name && (
           <meta property="article:author" content={currentNews.user.name} />
         )}
-        {currentNews?.category?.name && (
+        {newsCategoryOf(currentNews)?.name && (
           <meta
             property="article:section"
-            content={currentNews.category.name}
+            content={newsCategoryOf(currentNews)?.name}
           />
         )}
-        {Array.isArray(currentNews?.tags) &&
-          currentNews.tags.map((tag: any) =>
+        {newsTagsOf(currentNews).map((tag) =>
             tag?.name ? (
               <meta
                 key={tag._id || tag.name}
@@ -215,10 +221,10 @@ const SingleNews = ({
                 "@type": "WebPage",
                 "@id": `https://www.malanghub.com/news/${currentNews?.slug}`,
               },
-              articleSection: currentNews?.category?.name,
+              articleSection: newsCategoryOf(currentNews)?.name,
               keywords: Array.isArray(currentNews?.tags)
-                ? currentNews.tags
-                    .map((tag: any) => tag?.name)
+                ? newsTagsOf(currentNews)
+                    .map((tag) => tag.name)
                     .filter(Boolean)
                     .join(", ")
                 : undefined,
@@ -371,8 +377,7 @@ const SingleNews = ({
           <footer className="mt-12 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-sm font-semibold text-fg">Tag :</span>
-              {currentNews?.tags &&
-                currentNews?.tags.map((tag) => (
+              {newsTagsOf(currentNews).map((tag) => (
                   <Link
                     key={tag._id}
                     href={`/newsTags/${tag.slug}`}
@@ -555,7 +560,7 @@ export async function getStaticPaths() {
 export async function getStaticProps({
   params,
 }: GetStaticPropsContext<{ slug: string }>) {
-  const currentNewsJson = await fetchJson(
+  const currentNewsJson = await fetchJson<{ data: News }>(
     `${process.env.API_ADDRESS}/api/news/${encodeURIComponent(params!.slug)}`,
   );
   const currentNews: News = currentNewsJson.data;
@@ -563,9 +568,10 @@ export async function getStaticProps({
   // One extra item so the current article can be dropped here; the URL
   // stays the same for every article in the category, so it is cached.
   let relatedNews: News[] | null = null;
-  if (currentNews.category?._id) {
-    const relatedNewsJson = await fetchJson(
-      `${process.env.API_ADDRESS}/api/news?page=1&sort=-views&limit=5&category=${currentNews.category._id}&excerpt=1`,
+  const categoryId = newsCategoryOf(currentNews)?._id;
+  if (categoryId) {
+    const relatedNewsJson = await fetchJson<NewsWithPagination>(
+      `${process.env.API_ADDRESS}/api/news?page=1&sort=-views&limit=5&category=${categoryId}&excerpt=1`,
     );
     relatedNews = (relatedNewsJson.data || [])
       .filter((item: News) => item._id !== currentNews._id)

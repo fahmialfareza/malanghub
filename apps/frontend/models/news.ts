@@ -7,12 +7,12 @@ export interface News {
   slug: string;
   title: string;
   // category may be populated object or just an id string depending on API
-  category: NewsCategory | string | any;
+  category: NewsCategory | string;
   time_read: number;
   mainImage: string;
   content: string;
   // tags may be array of objects or array of id strings
-  tags: NewsTag[] | string[] | any[];
+  tags: NewsTag[] | string[];
   views: number;
   status: string;
   message?: string;
@@ -59,3 +59,21 @@ export interface NewsTag {
   created_at?: Date;
   updated_at?: Date;
 }
+
+/** The populated category, or undefined when the API sent only an id. */
+export const newsCategoryOf = (
+  news: Pick<News, "category"> | null | undefined,
+): NewsCategory | undefined =>
+  news && typeof news.category === "object" && news.category !== null
+    ? news.category
+    : undefined;
+
+/** The populated tags; bare tag ids are skipped. */
+export const newsTagsOf = (
+  news: Pick<News, "tags"> | null | undefined,
+): NewsTag[] =>
+  Array.isArray(news?.tags)
+    ? (news.tags as (NewsTag | string)[]).filter(
+        (tag): tag is NewsTag => typeof tag === "object" && tag !== null,
+      )
+    : [];

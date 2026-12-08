@@ -18,8 +18,9 @@ const DeleteCategory = ({
   deleteNewsCategory,
 }: DeleteCategoryProps) => {
   const onDelete = () => {
-    if (currentNewsCategory) {
-      deleteNewsCategory(currentNewsCategory.id || currentNewsCategory._id);
+    const id = currentNewsCategory?.id || currentNewsCategory?._id;
+    if (id) {
+      deleteNewsCategory(id);
     }
 
     onClose();
@@ -58,5 +59,4 @@ const mapActionToProps = {
   deleteNewsCategory,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(DeleteCategory);

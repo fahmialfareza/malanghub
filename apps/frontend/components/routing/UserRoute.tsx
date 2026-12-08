@@ -1,13 +1,14 @@
 import { connect } from "react-redux";
 import { useRouter } from "next/router";
 import { RootState } from "../../redux/store"; // Assuming you have RootState from your redux store
-import { FC } from "react";
+import { ComponentType, FC } from "react";
+import { UserProfile } from "../../models/user";
 
 interface PrivateRouteProps {
-  component: FC<any>; // Use `FC` for functional components
+  component: ComponentType;
   user: {
     isAuthenticated: boolean;
-    user: any; // You can replace `any` with a more specific user type if available
+    user: UserProfile | null;
   };
 }
 

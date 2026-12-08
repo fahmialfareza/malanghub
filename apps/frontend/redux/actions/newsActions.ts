@@ -36,7 +36,7 @@ export const getMyNews = () => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_ERROR,
           payload: error?.response?.data?.message,
@@ -73,7 +73,7 @@ export const getOne = (id: string) => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_ERROR,
           payload: error?.response?.data?.message,

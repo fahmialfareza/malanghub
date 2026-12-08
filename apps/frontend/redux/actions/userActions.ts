@@ -49,7 +49,7 @@ export const loadUser = () => async (dispatch: Dispatch) => {
       localStorage.removeItem("token");
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: USER_AUTH_ERROR,
           payload: error.response?.data.message,
@@ -93,7 +93,7 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
       Sentry.captureException(e);
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: USER_GET_PROFILE_ERROR,
           payload: error?.response?.data?.message,
@@ -112,7 +112,7 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
 // Update Profile
 export const updateProfile =
   (formData: UpdateProfileRequest) => async (dispatch: Dispatch) => {
-    Sentry.startSpan({ name: "userActions.updateProfile" }, async () => {
+    return Sentry.startSpan({ name: "userActions.updateProfile" }, async (): Promise<boolean> => {
       setLoading();
 
       const token = localStorage.getItem("token");
@@ -145,11 +145,13 @@ export const updateProfile =
           type: USER_UPDATE_PROFILE,
           payload: res.data.data,
         });
+
+        return true;
       } catch (e) {
         Sentry.captureException(e);
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: USER_UPDATE_PROFILE_ERRORS,
             payload: error?.response?.data?.message,
@@ -161,6 +163,8 @@ export const updateProfile =
             type: USER_CLEAR_ERRORS,
           });
         }, 5000);
+
+        return false;
       }
     });
   };
@@ -193,7 +197,7 @@ export const signUp =
         localStorage.removeItem("token");
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: USER_SIGNUP_FAIL,
             payload: error?.response?.data?.message,
@@ -237,7 +241,7 @@ export const signIn =
         localStorage.removeItem("token");
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: USER_SIGNIN_FAIL,
             payload: error?.response?.data?.message,
@@ -281,7 +285,7 @@ export const googleLogin =
         localStorage.removeItem("token");
 
         if (e instanceof AxiosError) {
-          const error = e as AxiosError<Response<any>>;
+          const error = e as AxiosError<Response<unknown>>;
           dispatch({
             type: USER_SIGNIN_FAIL,
             payload: error?.response?.data?.message,
@@ -311,7 +315,7 @@ export const logout = () => async (dispatch: Dispatch) => {
       localStorage.removeItem("token");
 
       if (e instanceof AxiosError) {
-        const error = e as AxiosError<Response<any>>;
+        const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: USER_SIGNIN_FAIL,
           payload: error?.response?.data?.message,

@@ -34,14 +34,17 @@ interface EditNewsDraftProps {
   newsTag: NewsTagReducerState;
   getNewsTags: () => void;
   clearNewsTags: () => void;
-  updateNewsDraft: (formData: CreateUpdateNewsDraft, id: string) => void;
+  updateNewsDraft: (
+    formData: CreateUpdateNewsDraft,
+    id: string
+  ) => Promise<boolean>;
   setAlert: (message: string, type: string) => void;
 }
 
 const EditNewsDraft = ({
   open,
   onClose,
-  newsDraft: { myNewsDrafts, currentNewsDraft, error },
+  newsDraft: { currentNewsDraft, error },
   newsCategory: { newsCategories },
   newsTag: { newsTags },
   getNewsTags,
@@ -58,24 +61,29 @@ const EditNewsDraft = ({
   const [mainImageName, setMainImageName] = useState("");
   const [content, setContent] = useState(currentNewsDraft?.content);
   const [tags, setTags] = useState<string[]>([]);
-  const [submitTrigger, setSubmitTrigger] = useState(false);
-  const [oldMyNewsDrafts, setOldMyNewsDrafts] = useState(myNewsDrafts);
+  // undefined until the first render, so the form is filled on mount too.
+  const [prevDraft, setPrevDraft] = useState<
+    typeof currentNewsDraft | undefined
+  >(undefined);
 
-  useEffect(() => {
-    getNewsTags();
-  }, []);
-
-  useEffect(() => {
+  // Refill the form when another draft is selected.
+  if (currentNewsDraft !== prevDraft) {
+    setPrevDraft(currentNewsDraft);
     setTitle(currentNewsDraft?.title);
     setCategory(currentNewsDraft?.category as string);
     setContent(currentNewsDraft?.content);
     setMainImageName("");
     setMainImage(undefined);
     if (currentNewsDraft?.tags && currentNewsDraft?.tags?.length > 0) {
-      const selectedTags = currentNewsDraft?.tags;
-      setTags(selectedTags as string[]);
+      setTags(currentNewsDraft.tags as string[]);
     }
+  }
 
+  useEffect(() => {
+    getNewsTags();
+  }, []);
+
+  useEffect(() => {
     clearNewsTags();
     getNewsTags();
   }, [currentNewsDraft]);
@@ -84,18 +92,7 @@ const EditNewsDraft = ({
     if (error) {
       setAlert(error, "danger");
     }
-
-    if (oldMyNewsDrafts !== myNewsDrafts) {
-      if (submitTrigger && !error) {
-        setAlert("Berita Anda berhasil di update!", "success");
-
-        setSubmitTrigger(false);
-        setOldMyNewsDrafts(myNewsDrafts);
-
-        onClose();
-      }
-    }
-  }, [myNewsDrafts, error]);
+  }, [error]);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
     const trueFalse = event.target.checked;
@@ -108,7 +105,7 @@ const EditNewsDraft = ({
     }
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
     if (title && category && content && tags.length > 0) {
@@ -124,10 +121,16 @@ const EditNewsDraft = ({
       if (mainImageName) data.mainImageName = mainImageName;
 
       if (data && currentNewsDraft) {
-        updateNewsDraft(data, currentNewsDraft.id || currentNewsDraft._id);
-      }
+        const updated = await updateNewsDraft(
+          data,
+          currentNewsDraft.id || currentNewsDraft._id
+        );
 
-      setSubmitTrigger(true);
+        if (updated) {
+          setAlert("Berita Anda berhasil di update!", "success");
+          onClose();
+        }
+      }
     } else {
       setAlert("Anda harus mengisi semua form yang diwajibkan (*)", "danger");
     }
@@ -271,5 +274,4 @@ const mapActionToProps = {
   setAlert,
 };
 
-// @ts-ignore
 export default connect(mapStateToProps, mapActionToProps)(EditNewsDraft);
