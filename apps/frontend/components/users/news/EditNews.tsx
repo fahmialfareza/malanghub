@@ -49,7 +49,7 @@ const EditNews = ({
   }, [currentNewsDraft]);
 
   const handleApproved = (event: ChangeEvent<HTMLInputElement>) => {
-    let trueFalse = event.target.checked;
+    const trueFalse = event.target.checked;
 
     setApproved(trueFalse);
   };

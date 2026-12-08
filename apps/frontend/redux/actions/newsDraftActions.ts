@@ -31,7 +31,7 @@ export const getAllNewsDrafts = () => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: "/api/newsDrafts",
       headers: {},
@@ -73,7 +73,7 @@ export const getMyNewsDrafts = () => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: "/api/newsDrafts/myDrafts",
     };
@@ -114,7 +114,7 @@ export const getOneByUser = (id: string) => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    var config = {
+    const config = {
       method: "get",
       url: `/api/newsDrafts/${id}`,
     };
@@ -156,14 +156,14 @@ export const createNewsDraft =
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("title", formData.title);
       data.append("category", formData.category);
       data.append("mainImage", formData.mainImage!);
       data.append("content", formData.content);
       data.append("tags", formData.tags);
 
-      let config = {
+      const config = {
         method: "post",
         url: "/api/newsDrafts",
         data: data,
@@ -207,14 +207,14 @@ export const updateNewsDraft =
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("title", formData.title);
       data.append("category", formData.category);
       if (formData.mainImage) data.append("mainImage", formData.mainImage);
       data.append("content", formData.content);
       data.append("tags", formData.tags);
 
-      let config = {
+      const config = {
         method: "put",
         url: `/api/newsDrafts/${id}`,
         data: data,
@@ -260,7 +260,7 @@ export const updateNewsDraftApproved =
           setAuthToken(token);
         }
 
-        let config = {
+        const config = {
           method: "put",
           url: `/api/news/${id}`,
           data: formData,
@@ -328,7 +328,7 @@ export const deleteNewsDraft =
         setAuthToken(token);
       }
 
-      var config = {
+      const config = {
         method: "delete",
         url: `/api/newsDrafts/${id}`,
       };

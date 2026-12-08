@@ -59,8 +59,8 @@ const AddNews = ({
   }, []);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
-    let trueFalse = event.target.checked;
-    let value = event.target.id;
+    const trueFalse = event.target.checked;
+    const value = event.target.id;
 
     if (trueFalse && value) {
       setTags([...tags, value]);

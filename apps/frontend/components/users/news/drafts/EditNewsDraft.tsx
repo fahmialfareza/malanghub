@@ -98,8 +98,8 @@ const EditNewsDraft = ({
   }, [myNewsDrafts, error]);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
-    let trueFalse = event.target.checked;
-    let value = event.target.id.slice(0, 24);
+    const trueFalse = event.target.checked;
+    const value = event.target.id.slice(0, 24);
 
     if (trueFalse && value) {
       setTags([...tags, value]);
@@ -112,7 +112,7 @@ const EditNewsDraft = ({
     event.preventDefault();
 
     if (title && category && content && tags.length > 0) {
-      let data: CreateUpdateNewsDraft = {
+      const data: CreateUpdateNewsDraft = {
         title,
         category,
         mainImage,

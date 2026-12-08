@@ -20,7 +20,7 @@ export const getMyNews = () => async (dispatch: Dispatch) => {
       setAuthToken(token);
     }
 
-    let config = {
+    const config = {
       method: "get",
       url: "/api/news/myNews",
     };
@@ -57,7 +57,7 @@ export const getOne = (id: string) => async (dispatch: Dispatch) => {
   Sentry.startSpan({ name: "newsActions.getOne" }, async () => {
     setLoading();
 
-    let config = {
+    const config = {
       method: "get",
       url: `/api/news/${id}`,
     };

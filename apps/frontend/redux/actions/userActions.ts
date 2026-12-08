@@ -77,7 +77,7 @@ export const getUser = (id: string) => async (dispatch: Dispatch) => {
   Sentry.startSpan({ name: "userActions.getUser" }, async () => {
     setLoading();
 
-    let config = {
+    const config = {
       method: "get",
       url: `/api/users/${id}`,
     };
@@ -120,7 +120,7 @@ export const updateProfile =
         setAuthToken(token);
       }
 
-      let data = new FormData();
+      const data = new FormData();
       data.append("name", formData.name);
       if (formData.photo)
         data.append("photo", formData.photo, formData.photoName);
@@ -132,7 +132,7 @@ export const updateProfile =
       if (formData.tiktok) data.append("tiktok", formData.tiktok);
       if (formData.linkedin) data.append("linkedin", formData.linkedin);
 
-      var config = {
+      const config = {
         method: "put",
         url: "/api/users",
         data: data,
