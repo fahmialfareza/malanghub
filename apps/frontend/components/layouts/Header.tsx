@@ -55,7 +55,7 @@ const iconButtonClass =
 
 const Header = ({
   newsCategory: { newsCategories, loading: newsCategoryLoading },
-  user: { user, isAuthenticated, loading: userLoading },
+  user: { user, loading: userLoading },
   layout: { activeLink },
   getNewsCategories,
   loadUser,
@@ -76,13 +76,6 @@ const Header = ({
       loadUser();
     }
   }, [getNewsCategories, loadUser]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (isAuthenticated && token) {
-      loadUser();
-    }
-  }, [isAuthenticated, loadUser]);
 
   useEffect(() => {
     const closeMenu = () => setMenuOpen(false);

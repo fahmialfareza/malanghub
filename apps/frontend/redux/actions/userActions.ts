@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { Dispatch } from "@reduxjs/toolkit";
+import type { AppDispatch, RootState } from "../store";
 import {
   USER_SIGNUP_SUCCESS,
   USER_SIGNUP_FAIL,
@@ -27,8 +28,32 @@ import {
   UpdateProfileRequest,
 } from "./types/user";
 
+// The one request for the signed-in user. Several components ask for it as a
+// page mounts (Header, DashboardLayout, the draft page) and the auth actions
+// ask again after a token arrives: callers share the request in flight, and
+// skip it once the user is loaded unless they pass force. A forced load (a new
+// token) runs after any request in flight, so it never reuses an old token's.
+let loadUserInFlight: Promise<void> | null = null;
+
 // Load User
-export const loadUser = () => async (dispatch: Dispatch) => {
+export const loadUser =
+  ({ force = false }: { force?: boolean } = {}) =>
+  (dispatch: Dispatch, getState: () => RootState): Promise<void> => {
+    if (!force) {
+      if (loadUserInFlight) return loadUserInFlight;
+      if (getState().user.user) return Promise.resolve();
+    }
+
+    const current: Promise<void> = (loadUserInFlight ?? Promise.resolve())
+      .then(() => fetchUser(dispatch))
+      .finally(() => {
+        if (loadUserInFlight === current) loadUserInFlight = null;
+      });
+    loadUserInFlight = current;
+    return current;
+  };
+
+const fetchUser = (dispatch: Dispatch) =>
   Sentry.startSpan({ name: "userActions.loadUser" }, async () => {
     setLoading();
 
@@ -63,7 +88,6 @@ export const loadUser = () => async (dispatch: Dispatch) => {
       }, 5000);
     }
   });
-};
 
 export const getUserProfile =
   (data: UserProfile) => async (dispatch: Dispatch) => {
@@ -171,7 +195,7 @@ export const updateProfile =
 
 // Sign Up
 export const signUp =
-  (formData: SignUpRequest) => async (dispatch: Dispatch) => {
+  (formData: SignUpRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signUp" }, async () => {
       setLoading();
 
@@ -191,7 +215,8 @@ export const signUp =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
@@ -215,7 +240,7 @@ export const signUp =
 
 // Login user
 export const signIn =
-  (formData: SignInRequest) => async (dispatch: Dispatch) => {
+  (formData: SignInRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.signIn" }, async () => {
       setLoading();
 
@@ -235,7 +260,8 @@ export const signIn =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
@@ -259,7 +285,7 @@ export const signIn =
 
 // Google Login
 export const googleLogin =
-  (formData: GoogleLoginRequest) => async (dispatch: Dispatch) => {
+  (formData: GoogleLoginRequest) => async (dispatch: AppDispatch) => {
     Sentry.startSpan({ name: "userActions.googleLogin" }, async () => {
       setLoading();
 
@@ -279,7 +305,8 @@ export const googleLogin =
           payload: res.data,
         });
 
-        loadUser();
+        // A new token may belong to another account than a loaded user.
+        await dispatch(loadUser({ force: true }));
       } catch (e) {
         Sentry.captureException(e);
         localStorage.removeItem("token");
