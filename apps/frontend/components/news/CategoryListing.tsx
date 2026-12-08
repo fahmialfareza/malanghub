@@ -31,7 +31,7 @@ const CategoryListing = ({
 
   useEffect(() => {
     setActiveLink("news");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

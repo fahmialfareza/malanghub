@@ -75,14 +75,14 @@ const DashboardOverview = ({
   useEffect(() => {
     getMyNews();
     getMyNewsDrafts();
-  }, []);
+  }, [getMyNews, getMyNewsDrafts]);
 
   useEffect(() => {
     if (!isAdmin) return;
     getAllNewsDrafts();
     getNewsCategories();
     getNewsTags();
-  }, [isAdmin]);
+  }, [isAdmin, getAllNewsDrafts, getNewsCategories, getNewsTags]);
 
   const socialLinks = user
     ? [

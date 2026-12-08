@@ -55,7 +55,7 @@ const AddNews = ({
 
   useEffect(() => {
     getNewsTags();
-  }, []);
+  }, [getNewsTags]);
 
   const handleTags = (event: ChangeEvent<HTMLInputElement>) => {
     const trueFalse = event.target.checked;
@@ -113,7 +113,7 @@ const AddNews = ({
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   return (
     <Modal

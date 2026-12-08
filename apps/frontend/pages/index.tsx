@@ -29,7 +29,7 @@ const Home = ({
 }: HomeProps) => {
   useEffect(() => {
     setActiveLink("home");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

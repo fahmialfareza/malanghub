@@ -34,7 +34,7 @@ const Categories = ({
 
   useEffect(() => {
     getNewsCategories();
-  }, []);
+  }, [getNewsCategories]);
 
   return (
     <>

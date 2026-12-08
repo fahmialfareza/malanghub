@@ -52,7 +52,7 @@ const sections = [
 function Terms({ setActiveLink }: TermsProps) {
   useEffect(() => {
     setActiveLink("");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

@@ -17,6 +17,7 @@ const NextLink = ({ href, children, ...props }: LinkProps) => (
 );
 
 const NextImage = ({
+  alt,
   fill,
   objectFit,
   className,
@@ -26,6 +27,7 @@ const NextImage = ({
 }: ImageProps) => (
   <Image
     {...props}
+    alt={alt}
     className={className}
     width={fill ? undefined : width}
     height={fill ? undefined : height}

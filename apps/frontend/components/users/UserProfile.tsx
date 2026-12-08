@@ -20,10 +20,8 @@ import {
 import assetsPath from "../layouts/Assets";
 import { NewsPagination } from "../news/NewsCard";
 import ListingSeo from "../seo/ListingSeo";
-import { RootState } from "../../redux/store";
 import { News, newsCategoryOf } from "../../models/news";
 import { UserProfile } from "../../models/user";
-import { UserReducerState } from "../../redux/types";
 import { usePagedNews } from "../../utils/usePagedNews";
 import { SITE_URL } from "../../utils/seo";
 
@@ -38,7 +36,6 @@ export interface UserProfileData {
   trendingNewsByUser: News[];
   setActiveLink: (link: string) => void;
   userProfile: UserProfile;
-  user: UserReducerState;
   userNews: News[];
   pageCount: number;
 }
@@ -48,13 +45,12 @@ const GetUserProfile = ({
   trendingNewsByUser,
   setActiveLink,
   userProfile,
-  user: { loading: userLoading },
   userNews: firstPageNews,
   pageCount: firstPageCount,
 }: UserProfileData) => {
   useEffect(() => {
     setActiveLink("");
-  }, []);
+  }, [setActiveLink]);
 
   const basePath = `/users/${userProfile?._id ?? userId}`;
   const {
@@ -161,11 +157,7 @@ const GetUserProfile = ({
           { label: "Beranda", href: "/" },
           { label: "Pengguna" },
           {
-            label: userLoading ? (
-              <Spinner size="sm" />
-            ) : (
-              userProfile && userProfile.name
-            ),
+            label: userProfile && userProfile.name,
           },
         ]}
         renderLink={({ href, className, children }) => (
@@ -177,62 +169,53 @@ const GetUserProfile = ({
       <section className="bg-bg py-8 sm:py-12">
         <Container>
           <Card className="p-6 sm:p-8">
-            {userLoading ? (
-              <div className="flex justify-center py-10">
-                <Spinner size="lg" />
+            <div className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
+              <div className="relative size-32 shrink-0 overflow-hidden rounded-full border-4 border-surface bg-surface-2 shadow-card ring-1 ring-line sm:size-40">
+                <Image
+                  src={
+                    userProfile && userProfile.photo
+                      ? userProfile.photo
+                      : assetsPath("images/author.jpg")
+                  }
+                  alt={
+                    userProfile?.name ? `Foto profil ${userProfile.name}` : ""
+                  }
+                  className="object-cover"
+                  sizes="160px"
+                  fill
+                />
               </div>
-            ) : (
-              <div className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
-                <div className="relative size-32 shrink-0 overflow-hidden rounded-full border-4 border-surface bg-surface-2 shadow-card ring-1 ring-line sm:size-40">
-                  <Image
-                    src={
-                      userProfile && userProfile.photo
-                        ? userProfile.photo
-                        : assetsPath("images/author.jpg")
-                    }
-                    alt={
-                      userProfile?.name ? `Foto profil ${userProfile.name}` : ""
-                    }
-                    className="object-cover"
-                    sizes="160px"
-                    fill
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  {userProfile && userProfile.motto && (
-                    <Badge className="mb-3">{userProfile.motto}</Badge>
-                  )}
-                  <h1 className="m-0 font-heading text-2xl font-bold text-fg sm:text-3xl">
-                    {userProfile && userProfile.name}
-                  </h1>
-                  {userProfile && userProfile.bio && (
-                    <div className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-body [&_p]:mb-2 [&_p]:text-body">
-                      {parse(sanitizeHtml(userProfile.bio))}
-                    </div>
-                  )}
-                  {socialLinks.length > 0 && (
-                    <ul className="m-0 mt-5 flex list-none flex-wrap justify-center gap-2 p-0 md:justify-start">
-                      {socialLinks.map((link) => (
-                        <li key={link.key}>
-                          <a
-                            target="_blank"
-                            rel="noreferrer"
-                            href={link.href}
-                            aria-label={link.label}
-                            className="flex size-10 items-center justify-center rounded-full border border-line bg-surface-2 font-normal text-body no-underline transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand"
-                          >
-                            <span
-                              className={link.icon}
-                              aria-hidden="true"
-                            ></span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+              <div className="min-w-0 flex-1">
+                {userProfile && userProfile.motto && (
+                  <Badge className="mb-3">{userProfile.motto}</Badge>
+                )}
+                <h1 className="m-0 font-heading text-2xl font-bold text-fg sm:text-3xl">
+                  {userProfile && userProfile.name}
+                </h1>
+                {userProfile && userProfile.bio && (
+                  <div className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-body [&_p]:mb-2 [&_p]:text-body">
+                    {parse(sanitizeHtml(userProfile.bio))}
+                  </div>
+                )}
+                {socialLinks.length > 0 && (
+                  <ul className="m-0 mt-5 flex list-none flex-wrap justify-center gap-2 p-0 md:justify-start">
+                    {socialLinks.map((link) => (
+                      <li key={link.key}>
+                        <a
+                          target="_blank"
+                          rel="noreferrer"
+                          href={link.href}
+                          aria-label={link.label}
+                          className="flex size-10 items-center justify-center rounded-full border border-line bg-surface-2 font-normal text-body no-underline transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand"
+                        >
+                          <span className={link.icon} aria-hidden="true"></span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-            )}
+            </div>
           </Card>
         </Container>
       </section>
@@ -245,12 +228,7 @@ const GetUserProfile = ({
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">
               <h2 className="mt-0 mb-5 font-heading text-xl font-semibold text-fg sm:text-2xl">
-                Pengguna Terbaru dari{" "}
-                {userLoading ? (
-                  <Spinner size="sm" />
-                ) : (
-                  userProfile && userProfile.name
-                )}
+                Pengguna Terbaru dari {userProfile && userProfile.name}
               </h2>
               <div className="flex flex-col gap-4">
                 {newsLoading && <Spinner />}
@@ -418,10 +396,6 @@ const GetUserProfile = ({
   );
 };
 
-const mapStateToProps = (state: RootState) => ({
-  user: state.user,
-});
-
-export default connect(mapStateToProps, {
+export default connect(null, {
   setActiveLink,
 })(GetUserProfile);

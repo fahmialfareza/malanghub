@@ -9,10 +9,9 @@ const store = () =>
     devTools: process.env.NODE_ENV !== "production",
   });
 
-const state = store().getState;
-const dispatch = store().dispatch;
+type AppStore = ReturnType<typeof store>;
 
 export const wrapper = createWrapper(store);
-export type RootState = ReturnType<typeof state>;
-export type AppDispatch = typeof dispatch;
+export type RootState = ReturnType<AppStore["getState"]>;
+export type AppDispatch = AppStore["dispatch"];
 export const useAppDispatch: () => AppDispatch = useDispatch;

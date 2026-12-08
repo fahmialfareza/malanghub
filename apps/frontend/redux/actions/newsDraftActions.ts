@@ -92,7 +92,7 @@ export const getMyNewsDrafts = () => async (dispatch: Dispatch) => {
         const error = e as AxiosError<Response<unknown>>;
         dispatch({
           type: NEWS_DRAFTS_ERROR,
-          payload: e?.response?.data?.message,
+          payload: error.response?.data?.message,
         });
       }
 

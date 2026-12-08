@@ -13,7 +13,7 @@ interface AskProps {
 function Ask({ setActiveLink }: AskProps) {
   useEffect(() => {
     setActiveLink("ask");
-  }, []);
+  }, [setActiveLink]);
 
   return (
     <>

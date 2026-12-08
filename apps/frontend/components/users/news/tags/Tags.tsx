@@ -32,7 +32,7 @@ const Tags = ({
 
   useEffect(() => {
     getNewsTags();
-  }, []);
+  }, [getNewsTags]);
 
   return (
     <>

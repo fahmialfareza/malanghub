@@ -64,7 +64,7 @@ const News = ({
     if (view === "news") getMyNews();
     else if (view === "drafts") getMyNewsDrafts();
     else getAllNewsDrafts();
-  }, [view]);
+  }, [view, getMyNews, getMyNewsDrafts, getAllNewsDrafts]);
 
   const loading = view === "news" ? newsLoading : newsDraftLoading;
   const items =

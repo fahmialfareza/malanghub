@@ -2,10 +2,7 @@ import Link from "next/link";
 import { connect } from "react-redux";
 import Moment from "react-moment";
 import { Badge, Button, buttonClass } from "@malanghub/ui";
-import {
-  selectNewsDraft,
-  getAllNewsDrafts,
-} from "../../../../redux/actions/newsDraftActions";
+import { selectNewsDraft } from "../../../../redux/actions/newsDraftActions";
 import { News } from "../../../../models/news";
 
 interface AllNewsDraftTableItemProps {
@@ -14,7 +11,6 @@ interface AllNewsDraftTableItemProps {
   onEdit: () => void;
   onDelete: () => void;
   selectNewsDraft: (newsDraft: News) => void;
-  getAllNewsDrafts: () => void;
 }
 
 const AllNewsDraftTableItem = ({
@@ -23,7 +19,6 @@ const AllNewsDraftTableItem = ({
   onEdit,
   onDelete,
   selectNewsDraft,
-  getAllNewsDrafts,
 }: AllNewsDraftTableItemProps) => {
   const onClickEdit = () => {
     selectNewsDraft(draft);
@@ -81,6 +76,6 @@ const AllNewsDraftTableItem = ({
   );
 };
 
-export default connect(null, { selectNewsDraft, getAllNewsDrafts })(
+export default connect(null, { selectNewsDraft })(
   AllNewsDraftTableItem
 );

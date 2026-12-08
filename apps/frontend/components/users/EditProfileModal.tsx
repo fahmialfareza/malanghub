@@ -55,7 +55,7 @@ const EditProfileModal = ({
     if (error) {
       setAlert(error, "danger");
     }
-  }, [error]);
+  }, [error, setAlert]);
 
   const hideModal = () => {
     onClose();
