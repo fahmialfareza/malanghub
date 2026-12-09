@@ -20,6 +20,8 @@ export interface ImageProps {
   height?: number;
   fill?: boolean;
   objectFit?: React.CSSProperties["objectFit"];
+  referrerPolicy?: React.HTMLAttributeReferrerPolicy;
+  onError?: React.ReactEventHandler<HTMLImageElement>;
 }
 
 export interface MetaProps {

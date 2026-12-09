@@ -163,6 +163,10 @@ export const Avatar = ({
   className?: string;
 }) => {
   const { Image } = useAdapters();
+  // A photo that fails to load (Google profile photos rate-limit hotlinks
+  // with 429) falls back to the default avatar instead of a broken image.
+  const [failedSrc, setFailedSrc] = React.useState<string>();
+  const photo = src && src !== failedSrc ? src : DEFAULT_AVATAR_SRC;
 
   return (
     <span
@@ -172,8 +176,11 @@ export const Avatar = ({
       )}
     >
       <Image
-        src={src || DEFAULT_AVATAR_SRC}
+        key={photo}
+        src={photo}
         alt={alt}
+        referrerPolicy="no-referrer"
+        onError={photo === src ? () => setFailedSrc(src) : undefined}
         className="absolute inset-0 size-full object-cover"
         objectFit="cover"
         fill
