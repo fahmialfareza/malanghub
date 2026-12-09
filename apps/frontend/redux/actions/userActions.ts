@@ -14,7 +14,7 @@ import {
   USER_CLEAR_ERRORS,
   USER_UPDATE_PROFILE,
   USER_UPDATE_PROFILE_ERRORS,
-  SET_LOADING,
+  USER_SET_LOADING,
 } from "./types";
 import { request, setAuthToken } from "../../utils/axiosCreate";
 import { AxiosError } from "axios";
@@ -354,6 +354,6 @@ export const logout = () => async (dispatch: Dispatch) => {
 // Set loading to true
 export const setLoading = () => {
   return {
-    type: SET_LOADING,
+    type: USER_SET_LOADING,
   };
 };

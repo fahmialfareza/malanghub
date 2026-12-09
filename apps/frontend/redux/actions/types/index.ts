@@ -62,6 +62,9 @@ export const NEWS_COMMENT_CLEAR_ERROR = "NEWS_COMMENT_CLEAR_ERROR";
 
 // LOADING
 export const SET_LOADING = "SET_LOADING";
+// The user slice has its own: SET_LOADING is shared by the news, tag and
+// category reducers, and no user action clears their loading flags.
+export const USER_SET_LOADING = "USER_SET_LOADING";
 
 // LAYOUT
 export const SET_THEME = "SET_THEME";

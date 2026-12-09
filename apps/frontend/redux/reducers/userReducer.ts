@@ -11,7 +11,7 @@ import {
   USER_CLEAR_ERRORS,
   USER_UPDATE_PROFILE,
   USER_UPDATE_PROFILE_ERRORS,
-  SET_LOADING,
+  USER_SET_LOADING,
 } from "../actions/types";
 import { UserReducerState } from "../types";
 import { UserProfile } from "../../models/user";
@@ -47,7 +47,7 @@ type UserAction =
         | typeof USER_LOGOUT;
       payload?: string | null;
     }
-  | { type: typeof USER_CLEAR_ERRORS | typeof SET_LOADING };
+  | { type: typeof USER_CLEAR_ERRORS | typeof USER_SET_LOADING };
 
 const userReducer = (state = initialState, action: UserAction) => {
   switch (action.type) {
@@ -104,7 +104,7 @@ const userReducer = (state = initialState, action: UserAction) => {
         loading: false,
         error: null,
       };
-    case SET_LOADING:
+    case USER_SET_LOADING:
       return {
         ...state,
         loading: true,
