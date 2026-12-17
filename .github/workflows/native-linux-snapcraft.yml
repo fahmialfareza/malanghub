@@ -30,8 +30,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Not ubuntu-latest: on 26.04 sudo ignores -E, so action-build's
+          # SNAPCRAFT_BUILD_INFO is lost and the snap ships without the
+          # manifest.yaml the Snap Store scans for security updates.
           - arch: amd64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
     steps:
