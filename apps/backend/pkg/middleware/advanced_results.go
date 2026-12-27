@@ -227,6 +227,7 @@ func AdvancedResults(table string) gin.HandlerFunc {
 		var total int64
 		if err := query.Session(&gorm.Session{}).Count(&total).Error; err != nil {
 			logger.Error("advancedResults:", err)
+			newrelicpkg.NoticeError(c, err)
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"message": "internal server error"})
 			return
 		}
@@ -254,6 +255,7 @@ func AdvancedResults(table string) gin.HandlerFunc {
 		results := []models.News{}
 		if err := query.Scopes(db.WithNewsRelations).Offset(offset).Limit(limit).Find(&results).Error; err != nil {
 			logger.Error("advancedResults:", err)
+			newrelicpkg.NoticeError(c, err)
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"message": "internal server error"})
 			return
 		}

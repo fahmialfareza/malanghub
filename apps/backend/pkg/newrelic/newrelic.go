@@ -64,6 +64,18 @@ func EndSegment(ctx context.Context, name string) func() {
 	return segment.End
 }
 
+// NoticeError records err, with its message, class and stack trace, on the
+// request's New Relic transaction. Without it New Relic only sees the 500
+// status code. It is a no-op when the agent is disabled.
+func NoticeError(ctx context.Context, err error) {
+	if err == nil {
+		return
+	}
+	if txn := newrelic.FromContext(ctx); txn != nil {
+		txn.NoticeError(err)
+	}
+}
+
 // GinTransactionContextMiddleware copies the nrgin transaction into the
 // request context so downstream code can use either c or c.Request.Context().
 func GinTransactionContextMiddleware() gin.HandlerFunc {
